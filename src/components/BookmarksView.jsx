@@ -10,6 +10,8 @@ import Icon from './Icon.jsx'
 import RemoteImage from './RemoteImage.jsx'
 import Lightbox from './Lightbox.jsx'
 import { Highlight } from './SearchModal.jsx'
+import RichText from './RichText.jsx'
+import { closeCutSpoiler, plainPreview } from '../lib/richText.js'
 
 // 내 북마크만 모아보는 화면. 북마크는 나에게만 보여요.
 // 위쪽 검색칸은 북마크한 글/댓글 안에서만 찾아요.
@@ -122,7 +124,14 @@ export default function BookmarksView() {
                   {it.tags.map((t) => <span key={t} className="entry-mood-tag"><Highlight text={t} terms={terms} /></span>)}
                 </div>
               )}
-              {it.text && <p className="entry-content bookmark-text"><Highlight text={it.text} terms={terms} /></p>}
+              {it.text && (
+                <div className="entry-content bookmark-text">
+                  {/* 검색 중이면 검색어 강조(스포일러는 ▮▮▮로), 아니면 스포일러·굵게 그대로 */}
+                  {terms.length
+                    ? <Highlight text={plainPreview(it.text)} terms={terms} />
+                    : <RichText text={closeCutSpoiler(it.text)} color={author?.color} />}
+                </div>
+              )}
               {it.images.length > 0 && (
                 <div className="bookmark-images">
                   {it.images.map((path) => (

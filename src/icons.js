@@ -17,6 +17,7 @@ export const ICONS = {
   bookmarks: 'fa-solid fa-bookmark',     // 유저 메뉴의 '북마크 모아보기'
   gallery: 'fa-regular fa-image',        // 유저 메뉴의 '갤러리 모아보기'
   quote: 'fa-solid fa-quote-right',      // 인용 (일기·댓글)
+  share: 'fa-solid fa-share-from-square', // 공유 (링크 복사 → 붙여넣으면 인용)
   tags: 'fa-solid fa-hashtag',           // 유저 메뉴의 '태그 모아보기'
   scrollTop: 'fa-solid fa-angle-up',     // 오른쪽 아래: 맨 위로
   scrollBottom: 'fa-solid fa-angle-down', // 오른쪽 아래: 맨 아래로

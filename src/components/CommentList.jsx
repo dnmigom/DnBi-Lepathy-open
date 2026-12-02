@@ -11,12 +11,15 @@ import Icon from './Icon.jsx'
 import ReactionBar from './ReactionBar.jsx'
 import QuoteButton from './QuoteButton.jsx'
 import QuoteBox from './QuoteBox.jsx'
+import RichText from './RichText.jsx'
+import ShareButton from './ShareButton.jsx'
+import { commentQuotes } from '../lib/quoteRefs.js'
 
 // 댓글 목록
 //  - 한 줄: [사진] 이름  시각  [반응들][반응 추가]  ……  [인용][북마크][수정][삭제]  (수정·삭제는 내 댓글만)
 //  - 우클릭·꾹 누르기 메뉴는 없어요. 글자는 PC·모바일 모두 드래그해서 복사할 수 있어요.
 export default function CommentList({
-  comments, date, postAuthor, postId, onEditComment, onDeleteComment, onToggleCommentReaction, onQuoteToComment,
+  comments, date, postAuthor, postId, onEditComment, onDeleteComment, onToggleCommentReaction,
 }) {
   const auth = useAuth()
   const app = useApp()
@@ -82,13 +85,14 @@ export default function CommentList({
                 <div className="comment-meta">
                   <span className="comment-author" style={member?.color ? { color: member.color } : undefined}>{member?.displayName || c.author}</span>
                   <span className="comment-time">{formatMonthDayClock(c.createdAt)}</span>
-                  {/* 댓글 반응: 시각 바로 오른쪽부터 */}
+                  {/* 공유(링크 복사) → 반응 순서. 반응은 추가된 순서대로 오른쪽에 붙어요 */}
+                  {date && <ShareButton target={{ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }} className="comment-share-btn" />}
                   {onToggleCommentReaction && (
                     <ReactionBar entry={c} compact onToggle={(key) => onToggleCommentReaction(c.id, key)} />
                   )}
                   {app && date && !isEditing && (
                     <span className="comment-actions">
-                      <QuoteButton className="comment-action-btn" snapshot={snap} onComment={onQuoteToComment} label="댓글 인용" />
+                      <QuoteButton className="comment-action-btn" snapshot={snap} label="댓글 인용" />
                       <button
                         type="button" className={`comment-action-btn ${bookmarked ? 'is-on' : ''}`}
                         onClick={() => app.toggleBookmark(snap())}
@@ -134,11 +138,15 @@ export default function CommentList({
                     </div>
                   </div>
                 ) : (
-                  c.text && <p className="comment-text">{c.text}</p>
+                  c.text && <div className="comment-text"><RichText text={c.text} color={member?.color} /></div>
                 )}
 
                 {/* 댓글로 인용한 글/댓글 (누르면 원래 자리로) */}
-                {c.quote && <div className="comment-quote"><QuoteBox quote={c.quote} /></div>}
+                {commentQuotes(c).length > 0 && (
+                  <div className="comment-quote">
+                    {commentQuotes(c).map((q) => <QuoteBox key={q.key || targetKey(q)} quote={q} />)}
+                  </div>
+                )}
 
                 {c.image && (
                   <button

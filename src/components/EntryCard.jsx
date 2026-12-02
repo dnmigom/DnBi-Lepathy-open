@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { notifyComment, notifyQuotes, notifyReaction, unnotifyComment } from '../lib/inbox.js'
 import { makeSnapshot, targetKey } from '../lib/userState.js'
-import { changeQuoteRefs } from '../lib/quoteRefs.js'
+import { changeQuoteRefs, commentQuotes } from '../lib/quoteRefs.js'
 import {
   deleteEntry, imagePath, makeCommentId, saveEntry, toggleReaction,
   withEditedComment, withNewComment, withoutComment,
@@ -22,6 +22,8 @@ import EntryEditor from './EntryEditor.jsx'
 import Icon from './Icon.jsx'
 import QuoteBox from './QuoteBox.jsx'
 import QuoteButton from './QuoteButton.jsx'
+import RichText from './RichText.jsx'
+import ShareButton from './ShareButton.jsx'
 import AuthorLine from './AuthorLine.jsx'
 
 // 스레드 안의 글 하나. 작성자 이름/아바타는 스레드(EntryThread) 머리에 한 번만 보여요.
@@ -44,8 +46,6 @@ export default function EntryCard({
   const [bodyOpen, toggleBody, setBodyOpen] = useFoldState(`${foldKey}:body`, DEFAULT_BODY_OPEN)
   const [commentsOpen, toggleComments, setCommentsOpen] = useFoldState(`${foldKey}:comments`, DEFAULT_COMMENTS_OPEN)
   // '댓글로 인용'을 고르면 이 글의 댓글칸을 열고 입력칸으로 데려가요
-  const [commentFocusTick, setCommentFocusTick] = useState(0)
-  const openCommentForm = () => { setCommentsOpen(true); setCommentFocusTick((t) => t + 1) }
 
   // 알림·검색·북마크·인용에서 이 글(또는 이 글의 댓글)로 이동해 왔을 때:
   // 필요한 부분을 펼치고, 그 위치로 스크롤해서 잠깐 강조해요.
@@ -118,7 +118,7 @@ export default function EntryCard({
     }
   }
 
-  async function handleAddComment({ text, imageFile, quote }) {
+  async function handleAddComment({ text, imageFile, quotes = [] }) {
     let imgPath = null
     if (imageFile) {
       const { base64, extension } = await resizeImageFile(imageFile)
@@ -132,14 +132,14 @@ export default function EntryCard({
       image: imgPath,
       createdAt: new Date().toISOString(),
     }
-    if (quote) comment.quote = quote // 댓글 안의 인용 상자
+    if (quotes.length) comment.quotes = quotes // 댓글 안의 인용 상자들 (공유 링크를 붙여넣은 것)
     const before = entry.comments || []
     await persist(withNewComment(entry, comment))
-    if (quote) {
+    if (quotes.length) {
       // 인용 기록(원래 글의 인용 횟수·목록)과 인용 알림
       const ref = { date, memberId, postId, commentId: comment.id, from: comment.author, text: (text || '').slice(0, 100), createdAt: comment.createdAt }
-      changeQuoteRefs(auth.client, { add: [quote.key], ref }).then((items) => items && app?.setQuoteRefs(items)).catch(() => {})
-      notifyQuotes(auth.client, { me: comment.author, date, postId, postAuthor: memberId, commentId: comment.id, content: text, quotes: [quote] })
+      changeQuoteRefs(auth.client, { add: quotes.map((q) => q.key), ref }).then((items) => items && app?.setQuoteRefs(items)).catch(() => {})
+      notifyQuotes(auth.client, { me: comment.author, date, postId, postAuthor: memberId, commentId: comment.id, content: text, quotes })
     }
     // 글쓴이와 이 글에 댓글을 단 사람들에게 알림 (실패해도 댓글 자체에는 영향 없음)
     notifyComment(auth.client, {
@@ -173,8 +173,9 @@ export default function EntryCard({
   async function handleDeleteComment(commentId) {
     const removedComment = (entry.comments || []).find((c) => c.id === commentId)
     await persist(withoutComment(entry, commentId))
-    if (removedComment?.quote) {
-      changeQuoteRefs(auth.client, { remove: [removedComment.quote.key || targetKey(removedComment.quote)], ref: { date, memberId, postId, commentId } })
+    const removedQuotes = commentQuotes(removedComment)
+    if (removedQuotes.length) {
+      changeQuoteRefs(auth.client, { remove: removedQuotes.map((q) => q.key || targetKey(q)), ref: { date, memberId, postId, commentId } })
         .then((items) => items && app?.setQuoteRefs(items)).catch(() => {})
     }
     unnotifyComment(auth.client, { members: auth.members, me: auth.currentMember.id, commentId })
@@ -215,7 +216,7 @@ export default function EntryCard({
   const actions = !editing && (
           <div className="entry-card-actions">
             <QuoteButton
-              className="btn btn-ghost btn-small icon-btn" snapshot={postSnapshot} onComment={openCommentForm}
+              className="btn btn-ghost btn-small icon-btn" snapshot={postSnapshot}
             />
             {quotedCount > 0 && (
               <button
@@ -291,7 +292,7 @@ export default function EntryCard({
           >
             <div ref={bodyInnerRef}>
               {entry.content ? (
-                <p className="entry-content">{entry.content}</p>
+                <div className="entry-content"><RichText text={entry.content} color={author?.color} /></div>
               ) : quotes.length === 0 && (
                 <p className="entry-content empty">글 없이 기록만 남겼어요.</p>
               )}
@@ -327,7 +328,6 @@ export default function EntryCard({
       )}
 
       <div className="entry-post-footer">
-        <ReactionBar entry={entry} onToggle={handleToggleReaction} />
         <button
           type="button"
           className={`comment-toggle ${commentsOpen ? 'open' : ''}`}
@@ -336,6 +336,10 @@ export default function EntryCard({
         >
           {commentsOpen ? <>댓글 접기 <Icon name="sortUp" inherit className="caret-up" /></> : <>{commentCount > 0 ? `댓글 ${commentCount}개` : '댓글 달기'} <Icon name="sortDown" inherit className="caret-down" /></>}
         </button>
+        {/* 댓글 버튼 오른쪽에 반응 (새 반응은 오른쪽 끝에 붙어요) */}
+        <ReactionBar entry={entry} onToggle={handleToggleReaction} />
+        {/* 공유: 링크 복사 → 다른 글·댓글 입력칸에 붙여넣으면 인용 */}
+        <ShareButton target={{ type: 'post', date, memberId, postId }} className="post-share-btn" />
         {footerExtra}
       </div>
 
@@ -348,10 +352,9 @@ export default function EntryCard({
             postId={postId}
             onEditComment={handleEditComment}
             onToggleCommentReaction={handleToggleCommentReaction}
-            onQuoteToComment={openCommentForm}
             onDeleteComment={handleDeleteComment}
           />
-          <CommentForm onSubmit={handleAddComment} focusTick={commentFocusTick} />
+          <CommentForm onSubmit={handleAddComment} />
         </div>
       )}
 

@@ -17,7 +17,7 @@ function isTouchDevice() {
 }
 
 export default function AutoGrowTextarea({
-  value, onChange, onSubmitKey, placeholder, autoFocus, className, disabled,
+  value, onChange, onSubmitKey, placeholder, autoFocus, className, disabled, onPaste,
 }) {
   const ref = useRef(null)
   const autoHeight = useRef(null) // 마지막으로 자동 계산해서 넣은 높이
@@ -70,6 +70,7 @@ export default function AutoGrowTextarea({
       disabled={disabled}
       onChange={onChange}
       onKeyDown={handleKeyDown}
+      onPaste={onPaste}
       onMouseUp={rememberManualSize}
       onTouchEnd={rememberManualSize}
     />

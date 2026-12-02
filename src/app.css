@@ -471,7 +471,7 @@
 .fold-toggle { margin-top: -6px; }
 
 .entry-post-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.comment-toggle { margin-left: auto; color: var(--ink-soft); }
+.comment-toggle { color: var(--ink-soft); }
 .comment-toggle.open { color: var(--author-color, var(--accent)); }
 
 .thread-composer { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
@@ -632,7 +632,7 @@
 .bookmark-who .entry-card-name { color: var(--author-color); }
 .bookmark-meta { font-size: 12px; color: var(--ink-soft); }
 .bookmark-missing { margin: 0; font-size: 12px; color: var(--ink-soft); background: var(--surface-sunken); padding: 6px 10px; border-radius: 8px; }
-.bookmark-text { display: -webkit-box; -webkit-line-clamp: 10; -webkit-box-orient: vertical; overflow: hidden; }
+.bookmark-text { max-height: 17em; overflow: hidden; }
 .bookmark-text mark, .entry-mood-tag mark { background: color-mix(in srgb, var(--author-color) 25%, transparent); color: inherit; border-radius: 3px; }
 .bookmark-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; }
 .bookmark-image { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
@@ -1000,3 +1000,120 @@ body.reaction-dragging, body.reaction-dragging * { cursor: grabbing !important; 
 .comment-quote .quote-box, .comment-form-quote .quote-box { padding: 8px 10px; }
 .comment-quote .quote-box-text, .comment-form-quote .quote-box-text { font-size: 12.5px; -webkit-line-clamp: 2; }
 .comment-quote .quote-box-thumb, .comment-form-quote .quote-box-thumb { width: 40px; height: 40px; }
+
+/* ---------- v1.0.7.2: 스포일러 · 굵게 ---------- */
+.rich-bold { font-weight: 800; }
+.spoiler {
+  background: #1f1d22; color: transparent; border-radius: 4px;
+  padding: 0 2px; cursor: pointer; transition: background 0.15s, color 0.15s;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.spoiler .spoiler-inner { visibility: hidden; }
+.spoiler:hover { background: #3a3740; }
+.spoiler:focus-visible { outline: 2px solid var(--spoiler-color, var(--author-color, var(--accent))); outline-offset: 1px; }
+.spoiler.shown {
+  background: transparent;
+  color: var(--spoiler-color, var(--author-color, var(--accent)));
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--spoiler-color, var(--author-color, var(--accent))) 25%, transparent);
+}
+.spoiler.shown .spoiler-inner { visibility: visible; }
+.spoiler .spoiler { background: transparent; } /* 스포일러 안의 스포일러는 한 번에 열려요 */
+.spoiler.shown .rich-bold { color: inherit; }
+
+
+
+/* ---------- v1.0.7.2: 공유 버튼 · 글 아래 줄 순서 ---------- */
+/* 글 아래: [댓글 버튼][반응들 →]  ……  [공유][타래 접기][+] */
+.entry-post-footer { justify-content: flex-start; }
+.entry-post-footer .comment-toggle { order: 0; padding-left: 0; }
+.entry-post-footer .reaction-bar { order: 1; }
+.entry-post-footer > .share-btn-wrap { order: 2; margin-left: auto; }
+.entry-post-footer > :not(.comment-toggle):not(.reaction-bar):not(.share-btn-wrap) { order: 3; }
+.share-btn-wrap { position: relative; display: inline-flex; }
+.share-btn {
+  border: none; background: transparent; cursor: pointer; color: var(--author-color, var(--accent));
+  width: 34px; height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.share-btn:hover { background: var(--surface-sunken); }
+.share-btn .app-icon { font-size: 15px; }
+.share-btn.comment-share-btn { width: 24px; height: 24px; }
+.share-btn.comment-share-btn .app-icon { font-size: 12px; opacity: 0.8; }
+.share-toast {
+  position: absolute; bottom: calc(100% + 6px); right: 50%; transform: translateX(50%);
+  background: #2b2930; color: #ffffff; font-size: 12px; font-weight: 600; white-space: nowrap;
+  padding: 5px 10px; border-radius: 8px; pointer-events: none; z-index: 30;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.quote-link-status { margin: 4px 2px; font-size: 12.5px; color: var(--ink-soft); }
+.quote-link-status.error { color: #D9534F; }
+.comment-form-quote { display: flex; flex-direction: column; gap: 6px; }
+.comment-quote { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- v1.0.7.2: 마크다운 ---------- */
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 0.75em; }
+.md .md-h { margin: 0.9em 0 0.4em; line-height: 1.35; font-weight: 800; color: var(--ink); }
+.md .md-h1 { font-size: 1.45em; }
+.md .md-h2 { font-size: 1.28em; }
+.md .md-h3 { font-size: 1.14em; }
+.md .md-h4, .md .md-h5, .md .md-h6 { font-size: 1em; }
+.md .md-h6 { color: var(--ink-soft); }
+.md em { font-style: italic; }
+.md del { opacity: 0.7; }
+.md a { color: var(--author-color, var(--accent)); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.md blockquote {
+  margin: 0 0 0.75em; padding: 2px 0 2px 12px;
+  border-left: 3px solid color-mix(in srgb, var(--author-color, var(--accent)) 45%, transparent);
+  color: var(--ink-soft);
+}
+.md ul, .md ol { margin: 0 0 0.75em; padding-left: 1.5em; white-space: normal; }
+.md li { margin: 0.15em 0; white-space: pre-wrap; }
+.md li > ul, .md li > ol { margin: 0.15em 0 0; }
+.md ul.md-tasks { list-style: none; padding-left: 0.3em; }
+.md li.md-task input { margin: 0 6px 0 0; vertical-align: -1px; accent-color: var(--author-color, var(--accent)); }
+.md hr { border: none; border-top: 1px solid var(--line); margin: 1em 0; }
+.md .md-code, .quote-box-text .md-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em;
+  background: var(--surface-sunken); padding: 1px 5px; border-radius: 5px;
+}
+.md .md-pre {
+  margin: 0 0 0.75em; padding: 10px 12px; background: var(--surface-sunken); border-radius: 8px;
+  overflow-x: auto; white-space: pre; font-size: 0.86em; line-height: 1.55;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.md .md-table-wrap { overflow-x: auto; margin: 0 0 0.75em; }
+.md table { border-collapse: collapse; font-size: 0.93em; white-space: normal; }
+.md th, .md td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; }
+.md th { background: var(--surface-sunken); font-weight: 700; }
+.comment-text .md p { margin-bottom: 0.4em; }
+.comment-text .md .md-h1 { font-size: 1.25em; }
+.comment-text .md .md-h2 { font-size: 1.15em; }
+.spoiler .md-code { background: transparent; }
+.md blockquote > :last-child, .md li > :last-child { margin-bottom: 0; }
+
+/* ---------- v1.0.7.4: 로고 이미지 ---------- */
+.logo { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.logo-img { display: block; height: var(--logo-h, 36px); width: auto; max-width: min(320px, 60vw); object-fit: contain; user-select: none; }
+@media (max-width: 640px) {
+  .logo-img { height: var(--logo-h-m, 28px); }
+}
+
+/* ---------- v1.0.7.4: 알림 켜기/끄기 ---------- */
+.notify-toggle-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.notify-toggle-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px dashed var(--line); }
+.notify-toggle-row:last-child { border-bottom: none; }
+.notify-toggle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.notify-toggle-text b { font-size: 14px; }
+.notify-toggle-text small { font-size: 12px; color: var(--ink-soft); line-height: 1.4; }
+.toggle-switch {
+  position: relative; width: 44px; height: 26px; flex-shrink: 0; border-radius: 999px; padding: 0;
+  border: none; background: var(--line); cursor: pointer; transition: background 0.18s;
+}
+.toggle-switch.on { background: var(--accent); }
+.toggle-switch:disabled { opacity: 0.6; cursor: wait; }
+.toggle-knob {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.18s;
+}
+.toggle-switch.on .toggle-knob { transform: translateX(18px); }

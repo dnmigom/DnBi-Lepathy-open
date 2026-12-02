@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useApp } from '../context/AppContext.jsx'
-import { loadInbox, NOTIFY_KEEP_DAYS } from '../lib/inbox.js'
+import { loadInbox, NOTIFY_KEEP_DAYS, notifyOn } from '../lib/inbox.js'
 import { timeAgo } from '../lib/format.js'
 import { findReaction } from '../lib/reactions.js'
 import { NOTIFY_DOT_COLOR } from '../icons.js'
 import { DIARY_WORD } from '../config.js'
+import { plainPreview } from '../lib/richText.js'
 import Avatar from './Avatar.jsx'
 import Icon from './Icon.jsx'
 
@@ -33,7 +34,11 @@ export default function NotificationBell() {
   const auth = useAuth()
   const app = useApp()
   const me = auth.currentMember?.id
-  const [items, setItems] = useState([])
+  const [allItems, setItems] = useState([])
+  // 설정에서 꺼둔 종류는 알림창과 숫자에서 빼요 (예전에 받아둔 것도)
+  const enabledTypes = FILTERS.filter((f) => f.key !== 'all' && notifyOn(auth.currentMember, f.key)).map((f) => f.key)
+  const items = allItems.filter((it) => enabledTypes.includes(typeOf(it)))
+  const filters = FILTERS.filter((f) => f.key === 'all' || enabledTypes.includes(f.key))
   const [open, setOpen] = useState(false)
   const [seenBeforeOpen, setSeenBeforeOpen] = useState(null) // 열기 직전의 '읽은 시각' (새 알림 강조용)
   const [filter, setFilter] = useState('all')
@@ -108,7 +113,8 @@ export default function NotificationBell() {
     return `님이 ${owner?.displayName || it.memberId}님의 ${DIARY_WORD}에 댓글을 남겼어요`
   }
 
-  const shown = filter === 'all' ? items : items.filter((it) => typeOf(it) === filter)
+  const activeFilter = filters.some((f) => f.key === filter) ? filter : 'all'
+  const shown = activeFilter === 'all' ? items : items.filter((it) => typeOf(it) === activeFilter)
   const newBy = (key) => items.filter((it) => it.createdAt > (seenBeforeOpen || '') && (key === 'all' || typeOf(it) === key)).length
 
   return (
@@ -131,12 +137,12 @@ export default function NotificationBell() {
         <div className="member-menu-panel notif-panel" role="menu">
           <div className="notif-panel-title">알림 <small>최근 {NOTIFY_KEEP_DAYS}일</small></div>
           <div className="notif-filters" role="tablist">
-            {FILTERS.map((f) => {
+            {filters.map((f) => {
               const n = newBy(f.key)
               return (
                 <button
-                  key={f.key} type="button" role="tab" aria-selected={filter === f.key}
-                  className={`notif-filter ${filter === f.key ? 'active' : ''}`}
+                  key={f.key} type="button" role="tab" aria-selected={activeFilter === f.key}
+                  className={`notif-filter ${activeFilter === f.key ? 'active' : ''}`}
                   onClick={() => setFilter(f.key)}
                 >
                   {f.label}{n > 0 && <span className="notif-filter-count">{n}</span>}
@@ -146,7 +152,9 @@ export default function NotificationBell() {
           </div>
           {shown.length === 0 && (
             <p className="notif-empty">
-              최근 {NOTIFY_KEEP_DAYS}일 동안 {filter === 'all' ? '' : `${FILTERS.find((f) => f.key === filter).label} `}알림이 없어요.
+              {enabledTypes.length === 0
+                ? '알림을 모두 꺼두었어요. 설정 → 알림에서 켤 수 있어요.'
+                : `최근 ${NOTIFY_KEEP_DAYS}일 동안 ${activeFilter === 'all' ? '' : `${FILTERS.find((f) => f.key === activeFilter).label} `}알림이 없어요.`}
             </p>
           )}
           {shown.map((it) => {
@@ -164,7 +172,7 @@ export default function NotificationBell() {
                     <b style={from?.color ? { color: from.color } : undefined}>{from?.displayName || it.from}</b>
                     {sentence(it)}
                   </span>
-                  {it.text && <span className="notif-item-text">{it.text}</span>}
+                  {it.text && <span className="notif-item-text">{plainPreview(it.text)}</span>}
                   <span className="notif-item-time">{timeAgo(it.createdAt)}</span>
                 </span>
               </button>

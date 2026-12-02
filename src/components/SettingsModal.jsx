@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { addMember, removeMember, updateMember } from '../lib/dataModel.js'
+import { NOTIFY_TYPES, notifyOn } from '../lib/inbox.js'
 import { DIARY_WORD } from '../config.js'
 import { ColorPicker, BG_PALETTE } from './Setup.jsx'
 import AvatarPicker from './AvatarPicker.jsx'
@@ -30,6 +31,25 @@ export default function SettingsModal({ onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [savingProfile, setSavingProfile] = useState(false)
+
+  // 알림 종류별 켜기/끄기 — 누르면 바로 저장 (사람마다 따로, 다른 기기에서도 그대로)
+  const [notifySaving, setNotifySaving] = useState(null)
+  const [notifyError, setNotifyError] = useState(null)
+  async function toggleNotify(type) {
+    const cur = auth.currentMember?.notify || {}
+    const next = { ...cur, [type]: !notifyOn(auth.currentMember, type) }
+    setNotifySaving(type)
+    setNotifyError(null)
+    try {
+      const updated = await updateMember(auth.client, auth.config, auth.configSha, auth.currentMember.id, { notify: next })
+      auth.setConfig(updated)
+      await auth.refreshConfig()
+    } catch (err) {
+      setNotifyError(err.message || '저장하지 못했어요. 잠시 후 다시 시도해주세요.')
+    } finally {
+      setNotifySaving(null)
+    }
+  }
 
   const [tokenInput, setTokenInput] = useState('')
   const [tokenBusy, setTokenBusy] = useState(false)
@@ -179,6 +199,33 @@ export default function SettingsModal({ onClose }) {
           <button className="btn btn-primary btn-small" onClick={handleSaveProfile} disabled={savingProfile || !profileChanged}>
             {savingProfile ? '저장 중...' : '프로필 저장'}
           </button>
+        </section>
+
+        <section className="modal-section">
+          <h3>알림</h3>
+          <p className="settings-repo-info">끈 종류의 알림은 받지 않아요. 누르면 바로 저장되고, 본인에게만 적용됩니다.</p>
+          <ul className="notify-toggle-list">
+            {NOTIFY_TYPES.map((t) => {
+              const on = notifyOn(auth.currentMember, t.key)
+              return (
+                <li key={t.key} className="notify-toggle-row">
+                  <div className="notify-toggle-text">
+                    <b>{t.label} 알림</b>
+                    <small>{t.desc}</small>
+                  </div>
+                  <button
+                    type="button" role="switch" aria-checked={on} aria-label={`${t.label} 알림`}
+                    className={`toggle-switch ${on ? 'on' : ''}`}
+                    disabled={!!notifySaving}
+                    onClick={() => toggleNotify(t.key)}
+                  >
+                    <span className="toggle-knob" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {notifyError && <p className="setup-error">{notifyError}</p>}
         </section>
 
         <section className="modal-section">

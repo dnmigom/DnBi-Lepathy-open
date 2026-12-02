@@ -16,6 +16,11 @@ export async function loadQuoteRefs(client) {
   return res ? (res.json?.items || {}) : null
 }
 
+/** 댓글 속 인용들 (예전 댓글은 quote 하나, 지금은 quotes 여러 개) */
+export function commentQuotes(c) {
+  return [...(c?.quote ? [c.quote] : []), ...(c?.quotes || [])]
+}
+
 /** 처음 한 번: 모든 글을 훑어서 인용 기록을 만들어 저장 */
 export async function buildQuoteRefs(client) {
   const posts = await loadAllPosts(client)
@@ -23,12 +28,13 @@ export async function buildQuoteRefs(client) {
   for (const p of posts) {
     // 댓글 안의 인용
     for (const c of p.json.comments || []) {
-      if (!c.quote) continue
-      const key = c.quote.key || targetKey(c.quote)
+      for (const q of commentQuotes(c)) {
+      const key = q.key || targetKey(q)
       ;(items[key] ||= []).push({
         date: p.date, memberId: p.memberId, postId: p.postId, commentId: c.id, from: c.author,
         text: (c.text || '').slice(0, 100), createdAt: c.createdAt || null,
       })
+      }
     }
     for (const q of p.json.quotes || []) {
       const key = q.key || targetKey(q)

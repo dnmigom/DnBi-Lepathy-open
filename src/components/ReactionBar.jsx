@@ -5,7 +5,8 @@ import { resizeStickerToDataUrl } from '../lib/image.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
 
-// compact: 댓글용. 반응을 동그란 칸 없이 이모지만, 추가된 순서대로(왼쪽→오른쪽) 보여주고 추가 버튼도 작게
+// compact: 댓글용. 반응을 동그란 칸 없이 이모지만 보여주고 추가 버튼도 작게
+// 반응은 글·댓글 모두 추가된 순서대로 왼쪽→오른쪽
 export default function ReactionBar({ entry, onToggle, compact = false }) {
   const auth = useAuth()
   const myId = auth.currentMember?.id
@@ -41,13 +42,11 @@ export default function ReactionBar({ entry, onToggle, compact = false }) {
       .join(', ')
   }
 
-  const activeReactions = compact
-    // 댓글: 반응이 처음 달린 순서대로 (새 반응은 오른쪽 끝에)
-    ? Object.keys(entry.reactions || {})
-      .filter((k) => (entry.reactions[k]?.length || 0) > 0)
-      .map((k) => allReactions.find((r) => r.key === k))
-      .filter(Boolean)
-    : allReactions.filter((r) => (entry.reactions?.[r.key]?.length || 0) > 0)
+  // 글·댓글 모두: 반응이 처음 달린 순서대로 (새 반응은 오른쪽 끝에)
+  const activeReactions = Object.keys(entry.reactions || {})
+    .filter((k) => (entry.reactions[k]?.length || 0) > 0)
+    .map((k) => allReactions.find((r) => r.key === k))
+    .filter(Boolean)
 
   function handleFilePicked(e) {
     const file = e.target.files?.[0]

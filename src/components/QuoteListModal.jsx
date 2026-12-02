@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatClock, formatDateHeading } from '../lib/format.js'
 import { DIARY_WORD } from '../config.js'
+import { plainPreview } from '../lib/richText.js'
 import Avatar from './Avatar.jsx'
 
 // 내 글을 인용한 글 목록 (검색 결과처럼, 지금 화면 위에 떠요)
@@ -39,7 +40,7 @@ export default function QuoteListModal({ refs, onPick, onClose }) {
                     {r.commentId && <span className="search-where-chip">댓글</span>}
                     <span className="search-result-date">{formatDateHeading(r.date)} {formatClock(r.createdAt)}</span>
                   </div>
-                  <p className="search-result-snippet">{r.text || '(글 없이 인용만 남겼어요)'}</p>
+                  <p className="search-result-snippet">{r.text ? plainPreview(r.text) : '(글 없이 인용만 남겼어요)'}</p>
                 </button>
               </li>
             )

@@ -11,6 +11,7 @@ import { DIARY_WORD } from '../config.js'
 import RemoteImage from './RemoteImage.jsx'
 import HashtagInput from './HashtagInput.jsx'
 import Icon from './Icon.jsx'
+import useQuoteLinks from './useQuoteLinks.js'
 
 function hasAnyContent(content, moodTags, imageCount, quoteCount) {
   return !!content.trim()
@@ -41,6 +42,13 @@ export default function EntryEditor({
   // 인용: 새 글이면 인용 버튼으로 고른 것들(app.quoteDraft), 수정 중이면 그 글에 이미 들어 있던 인용
   const [savedQuotes, setSavedQuotes] = useState(base.quotes || [])
   const quotes = isNew ? (app?.quoteDraft || []) : savedQuotes
+  // 공유 링크를 붙여넣으면 인용으로 (새 글: 작성 중인 인용 목록, 수정: 이 글의 인용)
+  function addPastedQuote(snap) {
+    if (isNew) app.appendQuote(snap)
+    else setSavedQuotes((prev) => (prev.some((x) => (x.key || targetKey(x)) === snap.key) ? prev : [...prev, snap]))
+  }
+  const links = useQuoteLinks(addPastedQuote)
+
   function removeQuote(q) {
     const key = q.key || targetKey(q)
     if (isNew) app.removeQuote(key)
@@ -70,9 +78,14 @@ export default function EntryEditor({
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (links.loading) return
     setSaving(true)
     setError(null)
     try {
+      // 타자로 친 공유 링크도 인용으로
+      const taken = await links.takeFromText(content)
+      const allQuotes = [...quotes]
+      taken.quotes.forEach((q) => { if (!allQuotes.some((x) => (x.key || targetKey(x)) === q.key)) allQuotes.push(q) })
       const uploadedPaths = []
       for (const img of newImages) {
         const { base64, extension } = await resizeImageFile(img.file)
@@ -82,10 +95,10 @@ export default function EntryEditor({
       }
       const entryData = {
         ...base,
-        content: content.trim(),
+        content: taken.text.trim(),
         moodTags,
         images: [...existingImages, ...uploadedPaths],
-        quotes: quotes.map((q) => ({ ...q, key: q.key || targetKey(q) })),
+        quotes: allQuotes.map((q) => ({ ...q, key: q.key || targetKey(q) })),
       }
       if (parentId && !entryData.parentId) entryData.parentId = parentId
       if (entryData.quotes.length === 0) delete entryData.quotes
@@ -129,7 +142,10 @@ export default function EntryEditor({
         placeholder={placeholder || ""}
         value={content}
         onChange={(e) => setContent(e.target.value)}
+        onPaste={(e) => links.onPaste(e, content, setContent)}
       />
+      {links.loading && <p className="quote-link-status">링크의 글을 불러오는 중…</p>}
+      {links.error && <p className="quote-link-status error">{links.error}</p>}
 
       {quotes.length > 0 && (
         <div className="quote-list">

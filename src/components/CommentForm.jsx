@@ -1,26 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { useApp } from '../context/AppContext.jsx'
+import React, { useRef, useState } from 'react'
 import QuoteBox from './QuoteBox.jsx'
 import AutoGrowTextarea from './AutoGrowTextarea.jsx'
 import Icon from './Icon.jsx'
+import useQuoteLinks from './useQuoteLinks.js'
 
-// focusTick이 바뀌면 입력칸으로 스크롤하고 커서를 넣어요 ('댓글로 인용'을 눌렀을 때)
-export default function CommentForm({ onSubmit, focusTick = 0 }) {
-  const app = useApp()
-  const quote = app?.commentQuote || null
-  const formRef = useRef(null)
-  useEffect(() => {
-    if (!focusTick) return
-    const form = formRef.current
-    form?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    form?.querySelector('textarea')?.focus({ preventScroll: true })
-  }, [focusTick])
+// 댓글 입력칸
+// 다른 글·댓글의 공유 링크를 붙여넣으면 링크 글자는 빠지고, 입력칸 위에 인용 상자로 붙어요. (✕로 빼기)
+export default function CommentForm({ onSubmit }) {
   const [text, setText] = useState('')
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [quotes, setQuotes] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fileInputRef = useRef(null)
+  const links = useQuoteLinks((snap) => setQuotes((prev) => (prev.some((q) => q.key === snap.key) ? prev : [...prev, snap])))
 
   function handleFile(e) {
     const f = e.target.files?.[0]
@@ -35,15 +29,22 @@ export default function CommentForm({ onSubmit, focusTick = 0 }) {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  const canSend = !!(text.trim() || file || quotes.length)
+
   async function handleSubmit(e) {
     e?.preventDefault()
-    if (!text.trim() && !file && !quote) return
+    if (!canSend || links.loading) return
     setBusy(true)
     setError(null)
     try {
-      await onSubmit({ text: text.trim(), imageFile: file, quote })
-      app?.clearCommentQuote()
+      // 타자로 친 링크도 인용으로
+      const taken = await links.takeFromText(text)
+      const all = [...quotes]
+      taken.quotes.forEach((q) => { if (!all.some((x) => x.key === q.key)) all.push(q) })
+      await onSubmit({ text: taken.text.trim(), imageFile: file, quotes: all })
       setText('')
+      setQuotes([])
+      links.clearError()
       clearFile()
     } catch (err) {
       setError(err.message || '댓글을 남기지 못했어요.')
@@ -53,13 +54,16 @@ export default function CommentForm({ onSubmit, focusTick = 0 }) {
   }
 
   return (
-    <form className="comment-form" onSubmit={handleSubmit} ref={formRef}>
-      {/* '댓글로 인용'을 고른 게 있으면 입력칸 위에 붙어요 (✕로 빼기) */}
-      {quote && (
+    <form className="comment-form" onSubmit={handleSubmit}>
+      {quotes.length > 0 && (
         <div className="comment-form-quote">
-          <QuoteBox quote={quote} onRemove={() => app.clearCommentQuote()} />
+          {quotes.map((q) => (
+            <QuoteBox key={q.key} quote={q} onRemove={() => setQuotes((prev) => prev.filter((x) => x.key !== q.key))} />
+          ))}
         </div>
       )}
+      {links.loading && <p className="quote-link-status">링크의 글을 불러오는 중…</p>}
+      {links.error && <p className="quote-link-status error">{links.error}</p>}
       {preview && (
         <div className="comment-form-preview">
           <img src={preview} alt="첨부 미리보기" />
@@ -72,6 +76,7 @@ export default function CommentForm({ onSubmit, focusTick = 0 }) {
           placeholder="댓글 작성하기"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => links.onPaste(e, text, setText)}
           onSubmitKey={handleSubmit}
           disabled={busy}
         />
@@ -80,7 +85,7 @@ export default function CommentForm({ onSubmit, focusTick = 0 }) {
           <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFile} hidden />
         </label>
         <button
-          className="btn btn-primary icon-btn" type="submit" disabled={busy || (!text.trim() && !file && !quote)}
+          className="btn btn-primary icon-btn" type="submit" disabled={busy || links.loading || !canSend}
           title={busy ? '올리는 중...' : '등록'} aria-label="등록" aria-busy={busy}
         >
           <Icon name="submit" />

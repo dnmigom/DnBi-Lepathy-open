@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
-import { SITE_TITLE } from '../config.js'
+import { LOGO_HEIGHT, LOGO_HEIGHT_MOBILE, LOGO_IMAGE, SITE_TITLE } from '../config.js'
 import Avatar from './Avatar.jsx'
 import Icon from './Icon.jsx'
 import NotificationBell from './NotificationBell.jsx'
@@ -22,8 +22,8 @@ export default function Layout({ view, onGoHome, onOpenView, onOpenSettings, onO
 
       <header className="topbar">
         <div className="topbar-spacer" aria-hidden="true" />
-        <button className="logo" onClick={onGoHome} title={`${SITE_TITLE} (모두의 달력)`}>
-          {SITE_TITLE}
+        <button className="logo" onClick={onGoHome} title={`${SITE_TITLE} (메인 홈)`} aria-label={`${SITE_TITLE} 메인 홈`}>
+          <Logo />
         </button>
         <div className="topbar-actions">
           <button className="round-btn" onClick={onOpenSearch} title="검색" aria-label="검색">
@@ -38,6 +38,22 @@ export default function Layout({ view, onGoHome, onOpenView, onOpenSettings, onO
 
       <ScrollButtons />
     </div>
+  )
+}
+
+// 맨 위 로고: config.js의 LOGO_IMAGE가 있으면 그림, 없거나 못 불러오면 SITE_TITLE 글자
+function Logo() {
+  const [failed, setFailed] = useState(false)
+  if (!LOGO_IMAGE || failed) return <>{SITE_TITLE}</>
+  // public 폴더의 파일은 배포 주소(예: /DnBi-Lepathy-open/) 아래에 놓여요. 그 앞부분을 붙여줘요.
+  const base = (import.meta.env && import.meta.env.BASE_URL) || './'
+  const src = /^(https?:|data:)/.test(LOGO_IMAGE) ? LOGO_IMAGE : `${base}${LOGO_IMAGE.replace(/^\.?\//, '')}`
+  return (
+    <img
+      className="logo-img" src={src} alt={SITE_TITLE} draggable={false}
+      style={{ '--logo-h': `${LOGO_HEIGHT}px`, '--logo-h-m': `${LOGO_HEIGHT_MOBILE}px` }}
+      onError={() => setFailed(true)}
+    />
   )
 }
 

@@ -6,6 +6,25 @@ import { enqueue, updateJsonFile } from './jsonStore.js'
 export const NOTIFY_KEEP_DAYS = 3 // 알림창에는 최근 3일 치만 보여요 (그보다 오래된 건 저장할 때 정리)
 const KEEP_MS = NOTIFY_KEEP_DAYS * 24 * 60 * 60 * 1000
 
+// ── 알림 종류별 켜기/끄기 (설정 → 알림). 멤버 정보의 notify: { comment, quote, reaction } (없으면 켜짐)
+export const NOTIFY_TYPES = [
+  { key: 'comment', label: '댓글', desc: '내 글에 달린 댓글, 내가 댓글을 단 글에 새로 달린 댓글' },
+  { key: 'quote', label: '인용', desc: '다른 사람이 내 글이나 댓글을 인용했을 때' },
+  { key: 'reaction', label: '반응', desc: '다른 사람이 내 글에 반응을 남겼을 때' },
+]
+export function notifyOn(member, type) {
+  return member?.notify?.[type] !== false
+}
+// 받는 사람이 꺼둔 종류는 아예 보내지 않아요. (App이 멤버 목록을 알려줘요)
+let membersForPrefs = []
+export function setNotifyMembers(members) {
+  membersForPrefs = Array.isArray(members) ? members : []
+}
+function wants(to, type) {
+  const m = membersForPrefs.find((x) => x.id === to)
+  return !m || notifyOn(m, type)
+}
+
 export function inboxPath(memberId) {
   return `inbox/${memberId}.json`
 }
@@ -28,6 +47,7 @@ export async function loadInbox(client, memberId) {
 export function notifyComment(client, { me, date, postAuthor, postId, comment, existingComments }) {
   const recipients = new Set([postAuthor, ...(existingComments || []).map((c) => c.author)])
   recipients.delete(me)
+  for (const to of [...recipients]) if (!wants(to, 'comment')) recipients.delete(to)
   const text = (comment.text || '').slice(0, 120) || (comment.image ? '(사진)' : '')
   return Promise.allSettled([...recipients].map((to) => enqueue(`inbox:${to}`, () => updateJsonFile(
     client,
@@ -70,6 +90,7 @@ export function unnotifyComment(client, { members, me, commentId }) {
 
 // ── 공용: 한 사람의 알림함에 넣기 / 빼기 ──
 function pushInbox(client, to, item) {
+  if (!wants(to, item.type)) return Promise.resolve()
   return enqueue(`inbox:${to}`, () => updateJsonFile(
     client,
     inboxPath(to),

@@ -13,6 +13,8 @@ import { todayStr } from './lib/dataModel.js'
 import { loadUserState, targetKey, updateUserState } from './lib/userState.js'
 import { DEFAULT_BG_GRADIENT } from './lib/theme.js'
 import { setClockMode } from './lib/format.js'
+import { setNotifyMembers } from './lib/inbox.js'
+import { targetFromHash } from './lib/shareLink.js'
 import './app.css'
 
 function Shell() {
@@ -28,7 +30,6 @@ function Shell() {
   const [focus, setFocus] = useState(null) // 이동 요청 { date, memberId, postId, commentId?, n }
   const [userState, setUserState] = useState({ bookmarks: [], notifSeenAt: null })
   const [quoteDraft, setQuoteDraft] = useState([]) // 새 글에 넣을 인용들
-  const [commentQuote, setCommentQuote] = useState(null) // 댓글에 넣을 인용 (하나)
   const [quoteRefs, setQuoteRefs] = useState({}) // 인용 기록 { 인용된 key: [인용한 글들] }
   const [othersBookmarks, setOthersBookmarks] = useState({}) // { 다른 멤버 id: [북마크 key] } (횟수 세기용)
   const [quoteListKey, setQuoteListKey] = useState(null) // 인용 목록 창
@@ -120,6 +121,24 @@ function Shell() {
 
   const clearFocus = useCallback(() => setFocus(null), [])
 
+  // 공유 링크(#/p/… 또는 #/c/…)로 들어오면 그 글/댓글로 이동하고, 주소창의 # 부분은 지워요
+  const isReady = auth.status === 'ready' && !!auth.currentMember
+  useEffect(() => {
+    if (!isReady) return undefined
+    function openFromHash() {
+      const t = targetFromHash(window.location.hash)
+      if (!t) return
+      setView('home')
+      setActiveMemberId(null)
+      setHomeDate(t.date)
+      setFocus({ date: t.date, memberId: t.memberId, postId: t.postId, ...(t.commentId ? { commentId: t.commentId } : {}), n: Date.now() })
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search) } catch (_) { /* */ }
+    }
+    openFromHash()
+    window.addEventListener('hashchange', openFromHash)
+    return () => window.removeEventListener('hashchange', openFromHash)
+  }, [isReady])
+
   // ── 북마크 ──
   const bookmarkKeys = useMemo(() => new Set((userState.bookmarks || []).map((b) => b.key)), [userState.bookmarks])
 
@@ -155,6 +174,11 @@ function Shell() {
     setActiveMemberId(null)
     setHomeDate(todayStr())
   }, [])
+  // 작성칸에 공유 링크를 붙여넣었을 때: 화면은 그대로 두고 인용만 더해요
+  const appendQuote = useCallback((snapshot) => {
+    const key = targetKey(snapshot)
+    setQuoteDraft((prev) => (prev.some((q) => q.key === key) ? prev : [...prev, { ...snapshot, key }]))
+  }, [])
   const removeQuote = useCallback((key) => setQuoteDraft((prev) => prev.filter((q) => q.key !== key)), [])
   const clearQuotes = useCallback(() => setQuoteDraft([]), [])
 
@@ -169,9 +193,7 @@ function Shell() {
     notifSeenAt: userState.notifSeenAt,
     markNotifSeen,
     quoteDraft,
-    commentQuote,
-    setCommentQuote: (snap) => setCommentQuote(snap ? { ...snap, key: targetKey(snap) } : null),
-    clearCommentQuote: () => setCommentQuote(null),
+    appendQuote,
     addQuote,
     removeQuote,
     clearQuotes,
@@ -180,7 +202,7 @@ function Shell() {
     openQuoteList: setQuoteListKey,
     bookmarkCountFor: (key) => (bookmarkKeys.has(key) ? 1 : 0)
       + Object.values(othersBookmarks).filter((keys) => keys.includes(key)).length,
-  }), [goTo, openUser, focus, clearFocus, userState, bookmarkKeys, toggleBookmark, markNotifSeen, quoteDraft, addQuote, removeQuote, clearQuotes, quoteRefs, othersBookmarks, commentQuote])
+  }), [goTo, openUser, focus, clearFocus, userState, bookmarkKeys, toggleBookmark, markNotifSeen, quoteDraft, addQuote, removeQuote, clearQuotes, quoteRefs, othersBookmarks, appendQuote])
 
   const ready = auth.status === 'ready' && auth.currentMember
 
@@ -188,6 +210,7 @@ function Shell() {
 
   // 시간 표시(12/24시간)는 사람마다 설정해요. 화면을 그리기 전에 알려줘요.
   setClockMode(auth.currentMember?.timeFormat)
+  setNotifyMembers(auth.members)
 
   let content
   if (view === 'user' && activeMemberId) {

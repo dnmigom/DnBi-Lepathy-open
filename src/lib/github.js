@@ -79,9 +79,9 @@ export function createClient({ owner, repo, token }) {
     },
 
     /** 텍스트(JSON) 파일 읽기. 없으면 null 반환 */
-    // fresh: true면 브라우저 캐시를 쓰지 않고 항상 최신 내용을 확인해요 (알림·북마크처럼 자주 바뀌는 파일용)
+    // fresh: true면 브라우저 캐시를 아예 쓰지 않고 항상 서버에 새로 물어봐요 (알림·북마크처럼 자주 바뀌는 파일용)
     async getJson(path, { fresh = false } = {}) {
-      const { status, data } = await request(`${base}/contents/${safeContentsPath(path)}`, fresh ? { cache: 'no-cache' } : {})
+      const { status, data } = await request(`${base}/contents/${safeContentsPath(path)}`, fresh ? { cache: 'no-store' } : {})
       if (status === 404 || !data) return null
       if (Array.isArray(data)) throw new GitHubError(`${path}는 폴더예요.`)
       const text = base64ToUtf8(data.content)

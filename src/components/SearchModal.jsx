@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { listPosts, loadIndex } from '../lib/dataModel.js'
 import { formatClock, formatDateHeading } from '../lib/format.js'
 import { DIARY_WORD } from '../config.js'
+import { plainPreview } from '../lib/richText.js'
 import Avatar from './Avatar.jsx'
 import Icon from './Icon.jsx'
 
@@ -157,8 +158,8 @@ function matchPost(entry, terms, members) {
   if (has(tags)) where.push('태그')
 
   let snippet
-  if (has(content)) snippet = cut(content, terms)
-  else if (hitComment) snippet = `${hitComment.name}: ${cut(hitComment.text, terms)}`
+  if (has(content)) snippet = cut(plainPreview(content), terms)
+  else if (hitComment) snippet = `${hitComment.name}: ${cut(plainPreview(hitComment.text), terms)}`
   else snippet = tags
   return { where, snippet }
 }
