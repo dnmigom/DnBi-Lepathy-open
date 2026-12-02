@@ -10,7 +10,7 @@ export const SITE_TITLE = '단비레파시'
 // 비워두면('') 지금처럼 SITE_TITLE 글자가 보여요. 그림을 못 불러오면 자동으로 글자로 돌아가요.
 export const LOGO_IMAGE = 'logo.png'
 // 로고 높이(px). 너비는 그림 비율에 맞춰 자동이에요.
-export const LOGO_HEIGHT = 36 // PC
+export const LOGO_HEIGHT = 80 // PC
 export const LOGO_HEIGHT_MOBILE = 28 // 모바일
 
 // "일지"라는 단어를 "일기", "다이어리" 등 다른 말로 바꾸고 싶다면 여기만 바꾸면 돼요.
