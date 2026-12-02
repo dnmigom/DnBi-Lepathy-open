@@ -113,11 +113,13 @@ export function notifyReaction(client, { me, date, postAuthor, postId, reactionK
 }
 
 /** 새 글에서 다른 사람의 글/댓글을 인용하면 원래 쓴 사람에게 알림 (누르면 인용한 새 글로 이동) */
-export function notifyQuotes(client, { me, date, postId, content, quotes }) {
+// 댓글에서 인용했으면 postAuthor(그 글의 글쓴이)와 commentId를 같이 넘겨요. (누르면 그 댓글로 이동)
+export function notifyQuotes(client, { me, date, postId, content, quotes, postAuthor = null, commentId = null }) {
   const createdAt = new Date().toISOString()
   return Promise.allSettled((quotes || []).filter((q) => q.author && q.author !== me).map((q) => pushInbox(client, q.author, {
-    id: `q:${date}:${me}:${postId}:${q.key}`,
-    type: 'quote', from: me, date, memberId: me, postId,
+    id: `q:${date}:${me}:${postId}:${commentId ? `${commentId}:` : ''}${q.key}`,
+    type: 'quote', from: me, date, memberId: postAuthor || me, postId,
+    ...(commentId ? { commentId } : {}),
     quotedType: q.type, quotedText: (q.text || '').slice(0, 60),
     text: (content || '').slice(0, 100), createdAt,
   })))

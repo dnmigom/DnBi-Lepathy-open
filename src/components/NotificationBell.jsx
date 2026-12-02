@@ -83,7 +83,7 @@ export default function NotificationBell() {
     setOpen(false)
     app.goTo({
       date: it.date, memberId: it.memberId, postId: it.postId,
-      ...(typeOf(it) === 'comment' ? { commentId: it.commentId } : {}),
+      ...(it.commentId ? { commentId: it.commentId } : {}),
     })
   }
 
@@ -91,7 +91,7 @@ export default function NotificationBell() {
   function sentence(it) {
     const owner = auth.members.find((m) => m.id === it.memberId)
     const t = typeOf(it)
-    if (t === 'quote') return `님이 내 ${withEulReul(it.quotedType === 'comment' ? '댓글' : DIARY_WORD)} 인용했어요`
+    if (t === 'quote') return `님이 내 ${withEulReul(it.quotedType === 'comment' ? '댓글' : DIARY_WORD)} ${it.commentId ? '댓글에서 ' : ''}인용했어요`
     if (t === 'reaction') {
       const r = findReaction(auth.config, it.reaction)
       return (

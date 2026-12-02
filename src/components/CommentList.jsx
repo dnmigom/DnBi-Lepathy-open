@@ -1,135 +1,29 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { makeSnapshot, targetKey } from '../lib/userState.js'
-import { commentDomId } from '../lib/format.js'
+import { commentDomId, formatMonthDayClock } from '../lib/format.js'
 import Avatar from './Avatar.jsx'
 import RemoteImage from './RemoteImage.jsx'
 import Lightbox from './Lightbox.jsx'
 import AutoGrowTextarea from './AutoGrowTextarea.jsx'
 import Icon from './Icon.jsx'
+import ReactionBar from './ReactionBar.jsx'
+import QuoteButton from './QuoteButton.jsx'
+import QuoteBox from './QuoteBox.jsx'
 
-// 꾹 누르기: 0.55초 이상, 손가락이 거의 움직이지 않았을 때만 (조금이라도 스크롤하면 취소)
-const LONG_PRESS_MS = 550
-const MOVE_CANCEL_PX = 8
-const PRESS_FEEDBACK_MS = 180 // 이 시간이 지나야 '누르는 중' 표시 (그냥 스치는 터치엔 반응 안 함)
-
-export default function CommentList({ comments, date, postAuthor, postId, onEditComment, onDeleteComment }) {
+// 댓글 목록
+//  - 한 줄: [사진] 이름  시각  [반응들][반응 추가]  ……  [인용][북마크][수정][삭제]  (수정·삭제는 내 댓글만)
+//  - 우클릭·꾹 누르기 메뉴는 없어요. 글자는 PC·모바일 모두 드래그해서 복사할 수 있어요.
+export default function CommentList({
+  comments, date, postAuthor, postId, onEditComment, onDeleteComment, onToggleCommentReaction, onQuoteToComment,
+}) {
   const auth = useAuth()
   const app = useApp()
   const [lightboxPath, setLightboxPath] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editText, setEditText] = useState('')
   const [busyId, setBusyId] = useState(null)
-  const [menu, setMenu] = useState(null) // { comment, x, y }
-  const [pressingId, setPressingId] = useState(null)
-
-  const listRef = useRef(null)
-  const menuRef = useRef(null)
-  const longPressTimer = useRef(null)
-  const touchStart = useRef(null)
-  const justLongPressed = useRef(false) // 롱프레스 직후 생기는 합성 클릭을 무시하기 위한 플래그
-  const commentsRef = useRef(comments)
-  commentsRef.current = comments
-
-  // 메뉴 바깥을 클릭/터치하면 닫기
-  useEffect(() => {
-    if (!menu) return
-    function handleOutside(e) {
-      if (menuRef.current && menuRef.current.contains(e.target)) return
-      setMenu(null)
-    }
-    function handleKey(e) {
-      if (e.key === 'Escape') setMenu(null)
-    }
-    document.addEventListener('mousedown', handleOutside)
-    document.addEventListener('touchstart', handleOutside)
-    document.addEventListener('scroll', handleOutside, true)
-    document.addEventListener('keydown', handleKey)
-    return () => {
-      document.removeEventListener('mousedown', handleOutside)
-      document.removeEventListener('touchstart', handleOutside)
-      document.removeEventListener('scroll', handleOutside, true)
-      document.removeEventListener('keydown', handleKey)
-    }
-  }, [menu])
-
-  // 롱프레스는 네이티브 리스너로 직접 붙여요. touchend를 passive:false로 잡아야
-  // 롱프레스 직후 생기는 "합성 클릭"을 preventDefault로 막을 수 있어요.
-  // (안 막으면 iOS/모바일 브라우저가 손을 뗄 때 클릭을 하나 더 만들어서,
-  //  그게 메뉴 바깥을 누른 것처럼 인식되어 메뉴가 열리자마자 바로 닫혀버려요)
-  useEffect(() => {
-    const el = listRef.current
-    if (!el) return
-
-    function findComment(target) {
-      const li = target.closest?.('[data-comment-id]')
-      if (!li) return null
-      const id = li.getAttribute('data-comment-id')
-      return commentsRef.current.find((c) => c.id === id) || null
-    }
-
-    let feedbackTimer = null
-    function clear() {
-      if (longPressTimer.current) clearTimeout(longPressTimer.current)
-      if (feedbackTimer) clearTimeout(feedbackTimer)
-      longPressTimer.current = null
-      feedbackTimer = null
-      touchStart.current = null
-      setPressingId(null)
-    }
-    // 화면이 스크롤되면(관성 스크롤 포함) 꾹 누르기를 바로 취소
-    function onScroll() { if (touchStart.current) clear() }
-
-    function onTouchStart(e) {
-      const comment = findComment(e.target)
-      if (!comment || auth.currentMember?.id !== comment.author) return
-      if (e.touches.length > 1) return // 두 손가락(확대 등)은 무시
-      if (e.target.closest?.('button, a, textarea, input')) return // 버튼 누를 때는 무시
-      const t = e.touches[0]
-      touchStart.current = { x: t.clientX, y: t.clientY, scrollY: window.scrollY }
-      feedbackTimer = setTimeout(() => { if (touchStart.current) setPressingId(comment.id) }, PRESS_FEEDBACK_MS)
-      longPressTimer.current = setTimeout(() => {
-        // 그 사이 화면이 움직였으면 스크롤로 보고 취소
-        if (!touchStart.current || Math.abs(window.scrollY - touchStart.current.scrollY) > 2) { clear(); return }
-        justLongPressed.current = true
-        setMenu({ comment, x: t.clientX, y: t.clientY })
-        touchStart.current = null
-        setPressingId(null)
-      }, LONG_PRESS_MS)
-    }
-
-    function onTouchMove(e) {
-      if (!touchStart.current) return
-      const t = e.touches[0]
-      const dx = Math.abs(t.clientX - touchStart.current.x)
-      const dy = Math.abs(t.clientY - touchStart.current.y)
-      if (dx > MOVE_CANCEL_PX || dy > MOVE_CANCEL_PX) clear()
-    }
-
-    function onTouchEnd(e) {
-      clear()
-      if (justLongPressed.current) {
-        // 손을 뗄 때 브라우저가 만드는 합성 클릭을 막아서 메뉴가 바로 닫히지 않게 함
-        e.preventDefault()
-        justLongPressed.current = false
-      }
-    }
-
-    el.addEventListener('touchstart', onTouchStart, { passive: true })
-    el.addEventListener('touchmove', onTouchMove, { passive: true })
-    el.addEventListener('touchend', onTouchEnd, { passive: false })
-    el.addEventListener('touchcancel', clear, { passive: true })
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
-
-    return () => {
-      el.removeEventListener('touchstart', onTouchStart)
-      el.removeEventListener('touchmove', onTouchMove)
-      el.removeEventListener('touchend', onTouchEnd)
-      el.removeEventListener('touchcancel', clear)
-      window.removeEventListener('scroll', onScroll, { capture: true })
-    }
-  }, [auth.currentMember?.id])
 
   if (!comments || comments.length === 0) {
     return <p className="comment-empty">아직 댓글이 없어요. 첫 댓글을 남겨보세요.</p>
@@ -138,7 +32,6 @@ export default function CommentList({ comments, date, postAuthor, postId, onEdit
   function startEdit(c) {
     setEditingId(c.id)
     setEditText(c.text || '')
-    setMenu(null)
   }
 
   function cancelEdit() {
@@ -158,7 +51,6 @@ export default function CommentList({ comments, date, postAuthor, postId, onEdit
   }
 
   async function handleDelete(commentId) {
-    setMenu(null)
     if (!window.confirm('이 댓글을 삭제할까요? 되돌릴 수 없어요.')) return
     setBusyId(commentId)
     try {
@@ -168,54 +60,60 @@ export default function CommentList({ comments, date, postAuthor, postId, onEdit
     }
   }
 
-  function handleContextMenu(e, comment) {
-    if (auth.currentMember?.id !== comment.author) return
-    e.preventDefault()
-    setMenu({ comment, x: e.clientX, y: e.clientY })
-  }
-
   return (
     <>
-      <ul className="comment-list" ref={listRef}>
+      <ul className="comment-list">
         {comments.map((c) => {
           const member = auth.members.find((m) => m.id === c.author)
           const isMine = auth.currentMember?.id === c.author
           const isEditing = editingId === c.id
           const busy = busyId === c.id
+          const snap = () => makeSnapshot({ type: 'comment', date, memberId: postAuthor, postId, comment: c })
+          const bookmarked = app?.isBookmarked(targetKey({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }))
           return (
-            <li
-              key={c.id}
-              id={commentDomId(c.id)}
-              data-comment-id={c.id}
-              className={`comment-item ${isMine ? 'mine' : ''} ${pressingId === c.id ? 'pressing' : ''}`}
-              onContextMenu={(e) => handleContextMenu(e, c)}
-            >
-              <Avatar member={member} size={26} />
+            <li key={c.id} id={commentDomId(c.id)} data-comment-id={c.id} className={`comment-item ${isMine ? 'mine' : ''}`}>
+              <button
+                type="button" className="author-avatar-btn" onClick={() => member && app?.openUser(member.id)}
+                title={`${member?.displayName || ''}의 개인 페이지`} aria-label={`${member?.displayName || ''}의 개인 페이지`}
+              >
+                <Avatar member={member} size={26} />
+              </button>
               <div className="comment-body">
                 <div className="comment-meta">
                   <span className="comment-author" style={member?.color ? { color: member.color } : undefined}>{member?.displayName || c.author}</span>
-                  <span className="comment-time">{formatTime(c.createdAt)}</span>
-                  {app && date && (() => {
-                    const snap = () => makeSnapshot({ type: 'comment', date, memberId: postAuthor, postId, comment: c })
-                    const on = app.isBookmarked(targetKey({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }))
-                    return (
-                      <span className="comment-actions">
-                        <button
-                          type="button" className="comment-action-btn" onClick={() => app.addQuote(snap())}
-                          title="인용" aria-label="댓글 인용"
-                        >
-                          <Icon name="quote" />
-                        </button>
-                        <button
-                          type="button" className={`comment-action-btn ${on ? 'is-on' : ''}`}
-                          onClick={() => app.toggleBookmark(snap())}
-                          title={on ? '북마크 해제' : '북마크'} aria-label="댓글 북마크" aria-pressed={on}
-                        >
-                          <Icon name={on ? 'bookmarked' : 'bookmark'} />
-                        </button>
-                      </span>
-                    )
-                  })()}
+                  <span className="comment-time">{formatMonthDayClock(c.createdAt)}</span>
+                  {/* 댓글 반응: 시각 바로 오른쪽부터 */}
+                  {onToggleCommentReaction && (
+                    <ReactionBar entry={c} compact onToggle={(key) => onToggleCommentReaction(c.id, key)} />
+                  )}
+                  {app && date && !isEditing && (
+                    <span className="comment-actions">
+                      <QuoteButton className="comment-action-btn" snapshot={snap} onComment={onQuoteToComment} label="댓글 인용" />
+                      <button
+                        type="button" className={`comment-action-btn ${bookmarked ? 'is-on' : ''}`}
+                        onClick={() => app.toggleBookmark(snap())}
+                        title={bookmarked ? '북마크 해제' : '북마크'} aria-label="댓글 북마크" aria-pressed={!!bookmarked}
+                      >
+                        <Icon name={bookmarked ? 'bookmarked' : 'bookmark'} />
+                      </button>
+                      {isMine && (
+                        <>
+                          <button
+                            type="button" className="comment-action-btn" onClick={() => startEdit(c)}
+                            title="수정" aria-label="댓글 수정" disabled={busy}
+                          >
+                            <Icon name="edit" />
+                          </button>
+                          <button
+                            type="button" className="comment-action-btn" onClick={() => handleDelete(c.id)}
+                            title="삭제" aria-label="댓글 삭제" disabled={busy}
+                          >
+                            <Icon name="delete" />
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  )}
                 </div>
 
                 {isEditing ? (
@@ -239,6 +137,9 @@ export default function CommentList({ comments, date, postAuthor, postId, onEdit
                   c.text && <p className="comment-text">{c.text}</p>
                 )}
 
+                {/* 댓글로 인용한 글/댓글 (누르면 원래 자리로) */}
+                {c.quote && <div className="comment-quote"><QuoteBox quote={c.quote} /></div>}
+
                 {c.image && (
                   <button
                     type="button" className="comment-image-btn"
@@ -253,35 +154,7 @@ export default function CommentList({ comments, date, postAuthor, postId, onEdit
         })}
       </ul>
 
-      {menu && (
-        <div
-          ref={menuRef}
-          className="comment-context-menu"
-          style={{ top: menu.y, left: menu.x }}
-        >
-          <button
-            type="button" className="comment-context-menu-item" onClick={() => startEdit(menu.comment)}
-            title="수정" aria-label="수정"
-          >
-            <Icon name="edit" />
-          </button>
-          <button
-            type="button" className="comment-context-menu-item danger"
-            onClick={() => handleDelete(menu.comment.id)}
-            title="삭제" aria-label="삭제"
-          >
-            <Icon name="delete" />
-          </button>
-        </div>
-      )}
-
       <Lightbox path={lightboxPath} onClose={() => setLightboxPath(null)} />
     </>
   )
-}
-
-function formatTime(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }

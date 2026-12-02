@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useApp } from '../context/AppContext.jsx'
-import { notifyComment, notifyReaction, unnotifyComment } from '../lib/inbox.js'
+import { notifyComment, notifyQuotes, notifyReaction, unnotifyComment } from '../lib/inbox.js'
 import { makeSnapshot, targetKey } from '../lib/userState.js'
 import { changeQuoteRefs } from '../lib/quoteRefs.js'
 import {
@@ -21,6 +21,8 @@ import CommentForm from './CommentForm.jsx'
 import EntryEditor from './EntryEditor.jsx'
 import Icon from './Icon.jsx'
 import QuoteBox from './QuoteBox.jsx'
+import QuoteButton from './QuoteButton.jsx'
+import AuthorLine from './AuthorLine.jsx'
 
 // 스레드 안의 글 하나. 작성자 이름/아바타는 스레드(EntryThread) 머리에 한 번만 보여요.
 export default function EntryCard({
@@ -41,6 +43,9 @@ export default function EntryCard({
   const foldKey = `${auth.session?.owner}/${auth.session?.repo}:${date}:${memberId}:${postId}`
   const [bodyOpen, toggleBody, setBodyOpen] = useFoldState(`${foldKey}:body`, DEFAULT_BODY_OPEN)
   const [commentsOpen, toggleComments, setCommentsOpen] = useFoldState(`${foldKey}:comments`, DEFAULT_COMMENTS_OPEN)
+  // '댓글로 인용'을 고르면 이 글의 댓글칸을 열고 입력칸으로 데려가요
+  const [commentFocusTick, setCommentFocusTick] = useState(0)
+  const openCommentForm = () => { setCommentsOpen(true); setCommentFocusTick((t) => t + 1) }
 
   // 알림·검색·북마크·인용에서 이 글(또는 이 글의 댓글)로 이동해 왔을 때:
   // 필요한 부분을 펼치고, 그 위치로 스크롤해서 잠깐 강조해요.
@@ -113,7 +118,7 @@ export default function EntryCard({
     }
   }
 
-  async function handleAddComment({ text, imageFile }) {
+  async function handleAddComment({ text, imageFile, quote }) {
     let imgPath = null
     if (imageFile) {
       const { base64, extension } = await resizeImageFile(imageFile)
@@ -127,12 +132,38 @@ export default function EntryCard({
       image: imgPath,
       createdAt: new Date().toISOString(),
     }
+    if (quote) comment.quote = quote // 댓글 안의 인용 상자
     const before = entry.comments || []
     await persist(withNewComment(entry, comment))
+    if (quote) {
+      // 인용 기록(원래 글의 인용 횟수·목록)과 인용 알림
+      const ref = { date, memberId, postId, commentId: comment.id, from: comment.author, text: (text || '').slice(0, 100), createdAt: comment.createdAt }
+      changeQuoteRefs(auth.client, { add: [quote.key], ref }).then((items) => items && app?.setQuoteRefs(items)).catch(() => {})
+      notifyQuotes(auth.client, { me: comment.author, date, postId, postAuthor: memberId, commentId: comment.id, content: text, quotes: [quote] })
+    }
     // 글쓴이와 이 글에 댓글을 단 사람들에게 알림 (실패해도 댓글 자체에는 영향 없음)
     notifyComment(auth.client, {
       me: auth.currentMember.id, date, postAuthor: memberId, postId, comment, existingComments: before,
     })
+  }
+
+  // 댓글 반응: 그 댓글의 reactions만 바꿔서 저장 (새 반응은 오른쪽 끝에 붙어요)
+  async function handleToggleCommentReaction(commentId, key) {
+    if (busy) return
+    setBusy(true)
+    const prev = entry
+    const next = {
+      ...entry,
+      comments: (entry.comments || []).map((c) => (c.id === commentId ? toggleReaction(c, key, auth.currentMember.id) : c)),
+    }
+    setEntry(next)
+    try {
+      await persist(next)
+    } catch (e) {
+      setEntry(prev)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function handleEditComment(commentId, text) {
@@ -140,7 +171,12 @@ export default function EntryCard({
   }
 
   async function handleDeleteComment(commentId) {
+    const removedComment = (entry.comments || []).find((c) => c.id === commentId)
     await persist(withoutComment(entry, commentId))
+    if (removedComment?.quote) {
+      changeQuoteRefs(auth.client, { remove: [removedComment.quote.key || targetKey(removedComment.quote)], ref: { date, memberId, postId, commentId } })
+        .then((items) => items && app?.setQuoteRefs(items)).catch(() => {})
+    }
     unnotifyComment(auth.client, { members: auth.members, me: auth.currentMember.id, commentId })
   }
 
@@ -171,19 +207,16 @@ export default function EntryCard({
   const postSnapshot = () => makeSnapshot({ type: 'post', date, memberId, postId, entry })
   const myKey = targetKey({ type: 'post', date, memberId, postId })
   const bookmarked = app?.isBookmarked(myKey)
-  // 내 글이면 인용된 횟수·북마크된 횟수를 아이콘 옆에 보여줘요
-  const quotedCount = isMine ? (app?.quoteRefsFor(myKey).length || 0) : 0
-  const bookmarkedCount = isMine ? (app?.bookmarkCountFor(myKey) || 0) : 0
+  // 인용된 횟수·북마크된 횟수를 아이콘 옆에 보여줘요 (누구의 글이든)
+  const quotedCount = app?.quoteRefsFor(myKey).length || 0
+  const bookmarkedCount = app?.bookmarkCountFor(myKey) || 0
 
   // 인용·북마크·수정·삭제 버튼. actionsTarget이 있으면(상자 맨 위 일기) 상자 오른쪽 위로 옮겨 그려요.
   const actions = !editing && (
           <div className="entry-card-actions">
-            <button
-              className="btn btn-ghost btn-small icon-btn" onClick={() => app.addQuote(postSnapshot())}
-              title="인용" aria-label="인용"
-            >
-              <Icon name="quote" />
-            </button>
+            <QuoteButton
+              className="btn btn-ghost btn-small icon-btn" snapshot={postSnapshot} onComment={openCommentForm}
+            />
             {quotedCount > 0 && (
               <button
                 type="button" className="action-count clickable" onClick={() => app.openQuoteList(myKey)}
@@ -224,8 +257,9 @@ export default function EntryCard({
       {actionsInBox ? (
         actionsTarget && createPortal(actions, actionsTarget)
       ) : (
-        <header className="entry-post-header">
-          <span className="entry-post-time">{formatClock(entry.createdAt)}</span>
+        // 타래 글: 첫 글과 같은 모양으로 [프로필 사진] 이름 · 시각 + 오른쪽 위 버튼
+        <header className="entry-post-header reply-header">
+          <AuthorLine member={author} time={formatClock(entry.createdAt)} avatarClass="reply-avatar" />
           {actions}
         </header>
       )}
@@ -313,9 +347,11 @@ export default function EntryCard({
             postAuthor={memberId}
             postId={postId}
             onEditComment={handleEditComment}
+            onToggleCommentReaction={handleToggleCommentReaction}
+            onQuoteToComment={openCommentForm}
             onDeleteComment={handleDeleteComment}
           />
-          <CommentForm onSubmit={handleAddComment} />
+          <CommentForm onSubmit={handleAddComment} focusTick={commentFocusTick} />
         </div>
       )}
 

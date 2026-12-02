@@ -19,23 +19,24 @@ export default function QuoteListModal({ refs, onPick, onClose }) {
     <div className="modal-overlay search-overlay" onClick={onClose}>
       <div className="modal card search-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="인용한 글">
         <div className="quote-list-head">
-          <b>이 {DIARY_WORD}를 인용한 글</b>
+          <b>이 {DIARY_WORD}를 인용한 글 · 댓글</b>
           <span className="search-status">{list.length}개</span>
           <button className="btn btn-ghost btn-small" onClick={onClose} aria-label="닫기">✕</button>
         </div>
         <ul className="search-results">
           {list.map((r) => {
-            const from = auth.members.find((m) => m.id === r.from || m.id === r.memberId)
+            const from = auth.members.find((m) => m.id === (r.from || r.memberId))
             return (
               <li key={`${r.date}:${r.memberId}:${r.postId}`}>
                 <button
                   type="button" className="search-result"
                   style={{ '--author-color': from?.color || 'var(--accent)' }}
-                  onClick={() => { onPick({ date: r.date, memberId: r.memberId, postId: r.postId }); onClose() }}
+                  onClick={() => { onPick({ date: r.date, memberId: r.memberId, postId: r.postId, ...(r.commentId ? { commentId: r.commentId } : {}) }); onClose() }}
                 >
                   <div className="search-result-head">
                     {from && <Avatar member={from} size={22} />}
                     <span className="search-result-name">{from?.displayName || r.memberId}</span>
+                    {r.commentId && <span className="search-where-chip">댓글</span>}
                     <span className="search-result-date">{formatDateHeading(r.date)} {formatClock(r.createdAt)}</span>
                   </div>
                   <p className="search-result-snippet">{r.text || '(글 없이 인용만 남겼어요)'}</p>

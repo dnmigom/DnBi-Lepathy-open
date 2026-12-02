@@ -4,14 +4,13 @@ import { loadIndex } from '../lib/dataModel.js'
 import { loadPostsForDates } from '../lib/allPosts.js'
 import { memberThemeStyle } from '../lib/theme.js'
 import { DIARY_WORD } from '../config.js'
-import MemberTabs from './MemberTabs.jsx'
 import EntryThread from './EntryThread.jsx'
 
 // 태그 모아보기: 사람별로 그 사람이 쓴 태그를 전부, 쓰인 횟수와 함께 보여줘요.
 // 태그를 누르면 바로 아래에 그 태그가 쓰인 일기들이 모여요. (한 번 더 누르면 닫혀요)
-export default function TagsView() {
+// memberId: 개인 페이지에서 보는 그 사람 (그 사람 것만 보여요)
+export default function TagsView({ memberId }) {
   const auth = useAuth()
-  const [memberId, setMemberId] = useState(auth.currentMember?.id)
   const [posts, setPosts] = useState(null)
   const [selectedTag, setSelectedTag] = useState(null)
 
@@ -57,7 +56,6 @@ export default function TagsView() {
     <div className="feed-view tags-view">
       <h2 className="detail-heading">태그{posts === null ? '' : ` · ${tags.length}개`}</h2>
 
-      <MemberTabs value={memberId} onChange={setMemberId} />
 
       {posts === null && <p className="feed-loading">태그 모으는 중...</p>}
       {posts !== null && tags.length === 0 && (

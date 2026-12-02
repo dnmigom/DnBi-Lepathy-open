@@ -42,7 +42,7 @@ export default function Layout({ view, onGoHome, onOpenView, onOpenSettings, onO
 }
 
 // 유저 버튼(내 프로필 사진) → 동그란 아이콘들이 세로로 펼쳐져요.
-// 메뉴 순서를 바꾸고 싶으면 아래 items 배열의 순서만 바꾸면 돼요.
+// 메뉴: (이름)레파시(내 개인 페이지) · 설정 · 로그아웃. 갤러리·북마크·태그는 개인 페이지 안의 탭으로 옮겼어요.
 function UserMenu({ view, onOpenView, onOpenSettings }) {
   const auth = useAuth()
   const me = auth.currentMember
@@ -65,9 +65,6 @@ function UserMenu({ view, onOpenView, onOpenSettings }) {
 
   const items = [
     { key: 'feed', icon: 'home', label: `${me?.displayName || ''}레파시`, run: () => onOpenView('feed') },
-    { key: 'gallery', icon: 'gallery', label: '갤러리', run: () => onOpenView('gallery') },
-    { key: 'bookmarks', icon: 'bookmarks', label: '북마크', run: () => onOpenView('bookmarks') },
-    { key: 'tags', icon: 'tags', label: '태그', run: () => onOpenView('tags') },
     { key: 'settings', icon: 'settings', label: '설정', run: onOpenSettings },
     { key: 'logout', icon: 'logout', label: '로그아웃', run: auth.logout },
   ]

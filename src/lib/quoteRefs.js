@@ -8,7 +8,8 @@ import { targetKey } from './userState.js'
 
 const PATH = 'refs/quotes.json'
 
-const refId = (r) => `${r.date}:${r.memberId}:${r.postId}`
+// 인용한 쪽: 글이면 날짜:글쓴이:글id, 댓글이면 거기에 :댓글id까지
+const refId = (r) => `${r.date}:${r.memberId}:${r.postId}${r.commentId ? `:${r.commentId}` : ''}`
 
 export async function loadQuoteRefs(client) {
   const res = await client.getJson(PATH, { fresh: true })
@@ -20,6 +21,15 @@ export async function buildQuoteRefs(client) {
   const posts = await loadAllPosts(client)
   const items = {}
   for (const p of posts) {
+    // 댓글 안의 인용
+    for (const c of p.json.comments || []) {
+      if (!c.quote) continue
+      const key = c.quote.key || targetKey(c.quote)
+      ;(items[key] ||= []).push({
+        date: p.date, memberId: p.memberId, postId: p.postId, commentId: c.id, from: c.author,
+        text: (c.text || '').slice(0, 100), createdAt: c.createdAt || null,
+      })
+    }
     for (const q of p.json.quotes || []) {
       const key = q.key || targetKey(q)
       ;(items[key] ||= []).push({

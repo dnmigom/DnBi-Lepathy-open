@@ -4,10 +4,7 @@ import { AppContext } from './context/AppContext.jsx'
 import Setup from './components/Setup.jsx'
 import Layout from './components/Layout.jsx'
 import CalendarPage from './components/CalendarPage.jsx'
-import UserFeedView from './components/UserFeedView.jsx'
-import BookmarksView from './components/BookmarksView.jsx'
-import GalleryView from './components/GalleryView.jsx'
-import TagsView from './components/TagsView.jsx'
+import UserPage from './components/UserPage.jsx'
 import SettingsModal from './components/SettingsModal.jsx'
 import SearchModal from './components/SearchModal.jsx'
 import QuoteListModal from './components/QuoteListModal.jsx'
@@ -15,20 +12,23 @@ import { buildQuoteRefs, loadQuoteRefs } from './lib/quoteRefs.js'
 import { todayStr } from './lib/dataModel.js'
 import { loadUserState, targetKey, updateUserState } from './lib/userState.js'
 import { DEFAULT_BG_GRADIENT } from './lib/theme.js'
+import { setClockMode } from './lib/format.js'
 import './app.css'
 
 function Shell() {
   const auth = useAuth()
-  // view: 'home'(모두의 달력) | 'feed'(텔레파시 모아보기) | 'gallery' | 'bookmarks' | 'tags'
+  // view: 'home'(모두의 타임라인) | 'user'(한 사람의 개인 페이지)
   const [view, setView] = useState('home')
-  const [activeMemberId, setActiveMemberId] = useState(null) // view === 'feed'일 때 누구의 글인지
+  const [activeMemberId, setActiveMemberId] = useState(null) // view === 'user'일 때 누구의 페이지인지
+  const [userTab, setUserTab] = useState('posts') // 개인 페이지 탭: posts | gallery | bookmarks | tags
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [homeDate, setHomeDate] = useState(todayStr()) // 모두의 일기 달력에서 고른 날짜
-  const [feedDate, setFeedDate] = useState(null) // 모아보기 달력에서 고른 날짜 (null = 전체)
+  const [userDate, setUserDate] = useState(todayStr()) // 개인 페이지 날짜 바에서 고른 날짜
   const [focus, setFocus] = useState(null) // 이동 요청 { date, memberId, postId, commentId?, n }
   const [userState, setUserState] = useState({ bookmarks: [], notifSeenAt: null })
   const [quoteDraft, setQuoteDraft] = useState([]) // 새 글에 넣을 인용들
+  const [commentQuote, setCommentQuote] = useState(null) // 댓글에 넣을 인용 (하나)
   const [quoteRefs, setQuoteRefs] = useState({}) // 인용 기록 { 인용된 key: [인용한 글들] }
   const [othersBookmarks, setOthersBookmarks] = useState({}) // { 다른 멤버 id: [북마크 key] } (횟수 세기용)
   const [quoteListKey, setQuoteListKey] = useState(null) // 인용 목록 창
@@ -91,24 +91,32 @@ function Shell() {
   const closeSearch = useCallback(() => setSearchOpen(false), [])
   const closeQuoteList = useCallback(() => setQuoteListKey(null), [])
 
-  // 메뉴에서 사람을 고르면 모아보기('전체'부터), null이면 모두의 달력
-  const selectMember = useCallback((id) => {
+  // 개인 페이지 열기 (메뉴의 '(이름)레파시', 글·댓글의 프로필 사진/이름)
+  const openUser = useCallback((id) => {
     setActiveMemberId(id)
-    setFeedDate(null)
-    setView(id ? 'feed' : 'home')
+    setUserTab('posts')
+    setView('user')
+    window.scrollTo({ top: 0 })
   }, [])
 
-  // 특정 글/댓글로 이동. 지금 그 사람의 모아보기 중이면 모아보기 안에서, 아니면 모두의 달력에서 열어요.
+  // null이면 홈(모두의 타임라인), 아니면 그 사람의 개인 페이지
+  const selectMember = useCallback((id) => {
+    if (id) { openUser(id); return }
+    setActiveMemberId(null)
+    setView('home')
+  }, [openUser])
+
+  // 특정 글/댓글로 이동. 지금 그 사람의 개인 페이지(레파시 탭)면 그 안에서, 아니면 홈에서 열어요.
   const goTo = useCallback((target) => {
-    if (view === 'feed' && activeMemberId === target.memberId) {
-      setFeedDate(target.date)
+    if (view === 'user' && userTab === 'posts' && activeMemberId === target.memberId) {
+      setUserDate(target.date)
     } else {
       setView('home')
       setActiveMemberId(null)
       setHomeDate(target.date)
     }
     setFocus({ ...target, n: Date.now() })
-  }, [view, activeMemberId])
+  }, [view, activeMemberId, userTab])
 
   const clearFocus = useCallback(() => setFocus(null), [])
 
@@ -152,6 +160,7 @@ function Shell() {
 
   const appValue = useMemo(() => ({
     goTo,
+    openUser,
     focus,
     clearFocus,
     bookmarks: userState.bookmarks || [],
@@ -160,6 +169,9 @@ function Shell() {
     notifSeenAt: userState.notifSeenAt,
     markNotifSeen,
     quoteDraft,
+    commentQuote,
+    setCommentQuote: (snap) => setCommentQuote(snap ? { ...snap, key: targetKey(snap) } : null),
+    clearCommentQuote: () => setCommentQuote(null),
     addQuote,
     removeQuote,
     clearQuotes,
@@ -168,25 +180,23 @@ function Shell() {
     openQuoteList: setQuoteListKey,
     bookmarkCountFor: (key) => (bookmarkKeys.has(key) ? 1 : 0)
       + Object.values(othersBookmarks).filter((keys) => keys.includes(key)).length,
-  }), [goTo, focus, clearFocus, userState, bookmarkKeys, toggleBookmark, markNotifSeen, quoteDraft, addQuote, removeQuote, clearQuotes, quoteRefs, othersBookmarks])
+  }), [goTo, openUser, focus, clearFocus, userState, bookmarkKeys, toggleBookmark, markNotifSeen, quoteDraft, addQuote, removeQuote, clearQuotes, quoteRefs, othersBookmarks, commentQuote])
 
   const ready = auth.status === 'ready' && auth.currentMember
 
   if (!ready) return <Setup />
 
+  // 시간 표시(12/24시간)는 사람마다 설정해요. 화면을 그리기 전에 알려줘요.
+  setClockMode(auth.currentMember?.timeFormat)
+
   let content
-  if (view === 'feed' && activeMemberId) {
+  if (view === 'user' && activeMemberId) {
     content = (
-      <UserFeedView
-        memberId={activeMemberId} selectedDate={feedDate} onSelectDate={setFeedDate} onSelectMember={selectMember}
+      <UserPage
+        userId={activeMemberId} tab={userTab} onTab={setUserTab}
+        selectedDate={userDate} onSelectDate={setUserDate}
       />
     )
-  } else if (view === 'bookmarks') {
-    content = <BookmarksView />
-  } else if (view === 'gallery') {
-    content = <GalleryView />
-  } else if (view === 'tags') {
-    content = <TagsView />
   } else {
     content = <CalendarPage selectedDate={homeDate} onSelectDate={setHomeDate} />
   }
@@ -194,14 +204,9 @@ function Shell() {
   return (
     <AppContext.Provider value={appValue}>
       <Layout
-        view={view}
+        view={view === 'user' && activeMemberId === me ? 'feed' : view}
         onGoHome={() => selectMember(null)}
-        onOpenView={(v) => {
-          // '(이름)레파시 모아보기'는 내 글부터 보여주고, 달력 아래 버튼으로 다른 사람으로 바꿀 수 있어요.
-          if (v === 'feed') { selectMember(me); return }
-          setView(v)
-          setActiveMemberId(null)
-        }}
+        onOpenView={(v) => { if (v === 'feed') openUser(me) }}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
       >
@@ -212,7 +217,7 @@ function Shell() {
         )}
         {searchOpen && (
           <SearchModal
-            scopeMemberId={view === 'feed' ? activeMemberId : null}
+            scopeMemberId={view === 'user' ? activeMemberId : null}
             onPick={goTo}
             onClose={closeSearch}
           />

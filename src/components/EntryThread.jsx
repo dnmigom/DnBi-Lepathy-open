@@ -4,43 +4,47 @@ import { useApp } from '../context/AppContext.jsx'
 import { todayStr } from '../lib/dataModel.js'
 import { useFoldState } from '../lib/foldState.js'
 import { DEFAULT_REPLIES_OPEN, DIARY_WORD, THREAD_NEWEST_FIRST } from '../config.js'
-import Avatar from './Avatar.jsx'
 import { memberThemeStyle } from '../lib/theme.js'
+import { formatClock } from '../lib/format.js'
+import Avatar from './Avatar.jsx'
+import AuthorLine from './AuthorLine.jsx'
 import EntryCard from './EntryCard.jsx'
 import EntryEditor from './EntryEditor.jsx'
 import Icon from './Icon.jsx'
-import { formatClock } from '../lib/format.js'
 
-// 한 사람이 한 날짜에 쓴 일기들.
-//  - 일기 하나마다 하얀 상자가 하나씩 생겨요.
-//  - 각 일기 아래에 '타래'(하위 일기, parentId로 연결)를 이어 달 수 있어요.
-//    타래는 그 일기의 상자 안에 한 묶음으로 붙고, 따로 접고 펼칠 수 있어요.
-//    (위 일기의 댓글은 위 일기에 붙어 있어서 타래를 접어도 영향 없어요)
-// posts: [{ postId, json, sha }] (먼저 쓴 글이 앞)
-// allowCompose=false면 새 글·타래 쓰기를 숨겨요 (태그 모아보기처럼 일부 글만 보여줄 때).
+// 일기 하나 = 하얀 상자 하나. 각 일기 아래에 '타래'(하위 일기, parentId로 연결)를 이어 달 수 있어요.
+// 타래는 그 일기의 상자 안에 한 묶음으로 붙고, 따로 접고 펼칠 수 있어요.
+// (위 일기의 댓글은 위 일기에 붙어 있어서 타래를 접어도 영향 없어요)
+
+/** 글 목록 → [{ root, replies }] (위 일기가 지워진 타래는 혼자 상자가 돼요) */
+export function groupIntoBoxes(posts) {
+  const ids = new Set(posts.map((p) => `${p.memberId}:${p.postId}`))
+  const roots = posts.filter((p) => !p.json.parentId || !ids.has(`${p.memberId}:${p.json.parentId}`))
+  return roots.map((root) => ({
+    root,
+    replies: posts
+      .filter((p) => p.memberId === root.memberId && p.json.parentId === root.postId && p.postId !== root.postId)
+      .sort((a, b) => ((a.json.createdAt || '') < (b.json.createdAt || '') ? -1 : 1)),
+  }))
+}
+
+/** 상자의 마지막 활동 시각: 첫 글과 타래 중 가장 최근 것 (타래가 새로 달리면 맨 위로 올라가요) */
+export function lastActivity(box) {
+  return [box.root, ...box.replies].reduce((max, p) => ((p.json.createdAt || '') > max ? p.json.createdAt : max), '')
+}
+
+// 한 사람이 한 날짜에 쓴 일기들 (태그 모아보기에서 써요)
+// allowCompose=false면 새 글·타래 쓰기를 숨겨요.
 export default function EntryThread({
   member, date, posts, showDate = false, allowCompose = true, onAdded, onRemoved,
 }) {
   const auth = useAuth()
   const isMine = auth.currentMember?.id === member.id && allowCompose
-  const [composing, setComposing] = useState(false)
-  const app = useApp()
+  const withMember = posts.map((p) => ({ memberId: member.id, ...p }))
+  const boxes = groupIntoBoxes(withMember)
+  const ordered = THREAD_NEWEST_FIRST ? [...boxes].reverse() : boxes
 
-  // 인용 버튼을 누르면 오늘 날짜의 내 칸에 새 글 작성칸이 자동으로 열려요.
-  const quoteCount = app?.quoteDraft?.length || 0
-  useEffect(() => {
-    if (isMine && quoteCount > 0 && date === todayStr()) setComposing(true)
-  }, [isMine, quoteCount, date])
-
-  // 위 일기(루트)와 그 아래 타래로 나누기. 위 일기가 지워진 타래는 혼자 상자가 돼요.
-  const ids = new Set(posts.map((p) => p.postId))
-  const roots = posts.filter((p) => !p.json.parentId || !ids.has(p.json.parentId))
-  const repliesOf = (rootId) => posts.filter((p) => p.json.parentId === rootId && p.postId !== rootId)
-
-  const orderedRoots = THREAD_NEWEST_FIRST ? [...roots].reverse() : roots
-  const empty = posts.length === 0
-
-  if (empty && !isMine) {
+  if (posts.length === 0 && !isMine) {
     return (
       <div className="card empty-slot member-theme" style={memberThemeStyle(member)}>
         <Avatar member={member} />
@@ -49,41 +53,16 @@ export default function EntryThread({
     )
   }
 
-  const showComposer = isMine && (empty || composing)
-
   return (
-    <div className="day-posts member-theme" style={memberThemeStyle(member)}>
-      {/* 새 일기 쓰기: 항상 맨 위 */}
-      {isMine && !empty && !composing && (
-        <button type="button" className="thread-add-btn" onClick={() => setComposing(true)}>
-          + 새 {DIARY_WORD}
-        </button>
-      )}
-      {showComposer && (
-        <section className="card post-box">
-          <BoxHeader member={member} date={date} showDate={showDate} />
-          <EntryEditor
-            date={date}
-            memberId={member.id}
-            initialEntry={null}
-            initialSha={undefined}
-            onSaved={(entry, sha, postId) => {
-              onAdded?.({ memberId: member.id, postId, json: entry, sha })
-              setComposing(false)
-            }}
-            onCancel={empty ? undefined : () => setComposing(false)}
-          />
-        </section>
-      )}
-
-      {orderedRoots.map((root) => (
+    <div className="day-posts">
+      {ordered.map(({ root, replies }) => (
         <PostBox
           key={root.postId}
           member={member}
           date={date}
           showDate={showDate}
           root={root}
-          replies={repliesOf(root.postId)}
+          replies={replies}
           canReply={isMine}
           totalPosts={posts.length}
           onAdded={onAdded}
@@ -94,25 +73,27 @@ export default function EntryThread({
   )
 }
 
-// 상자 머리: 왼쪽에 이름(과 날짜·시각), 오른쪽 위에 그 일기의 인용·북마크·수정·삭제 버튼
-function BoxHeader({ member, date, showDate, time, actionsRef }) {
-  const sub = [showDate ? formatDate(date) : null, time || null].filter(Boolean).join(' · ')
+// 새 일기 작성 상자
+export function ComposerBox({ member, date, onAdded, onCancel }) {
   return (
-    <header className="entry-card-header">
-      <div className="entry-card-who">
-        <Avatar member={member} />
-        <div>
-          <div className="entry-card-name">{member.displayName}</div>
-          {sub && <div className="entry-card-date">{sub}</div>}
-        </div>
-      </div>
-      {actionsRef && <div className="post-box-actions" ref={actionsRef} />}
-    </header>
+    <section className="card post-box member-theme" style={memberThemeStyle(member)}>
+      <header className="entry-card-header">
+        <AuthorLine member={member} />
+      </header>
+      <EntryEditor
+        date={date}
+        memberId={member.id}
+        initialEntry={null}
+        initialSha={undefined}
+        onSaved={(entry, sha, postId) => onAdded?.({ memberId: member.id, postId, json: entry, sha })}
+        onCancel={onCancel}
+      />
+    </section>
   )
 }
 
 // 일기 하나 = 하얀 상자 하나. 아래에 타래가 한 묶음으로 붙어요.
-function PostBox({ member, date, showDate, root, replies, canReply, totalPosts, onAdded, onRemoved }) {
+export function PostBox({ member, date, showDate, root, replies, canReply, totalPosts, onAdded, onRemoved }) {
   const auth = useAuth()
   const [replying, setReplying] = useState(false)
   const foldKey = `${auth.session?.owner}/${auth.session?.repo}:${date}:${member.id}:${root.postId}:replies`
@@ -147,16 +128,19 @@ function PostBox({ member, date, showDate, root, replies, canReply, totalPosts, 
       memberId={member.id}
       postId={p.postId}
       isLastOfMember={totalPosts === 1}
-      onDeleted={() => onRemoved?.(p.postId)}
+      onDeleted={() => onRemoved?.(p.postId, member.id)}
     />
   )
 
+  const sub = showDate ? formatBoxDate(date) : null
+
   return (
-    <section className="card entry-card post-box">
-      <BoxHeader
-        member={member} date={date} showDate={showDate}
-        time={formatClock(root.json.createdAt)} actionsRef={setActionsSlot}
-      />
+    <section className="card entry-card post-box member-theme" style={memberThemeStyle(member)}>
+      {/* 상자 머리: 왼쪽에 [사진] 이름 · 시각, 오른쪽 위에 그 일기의 인용·북마크·수정·삭제 버튼 */}
+      <header className="entry-card-header">
+        <AuthorLine member={member} time={formatClock(root.json.createdAt)} sub={sub} />
+        <div className="post-box-actions" ref={setActionsSlot} />
+      </header>
 
       {card(root, true)}
 
@@ -170,8 +154,11 @@ function PostBox({ member, date, showDate, root, replies, canReply, totalPosts, 
             </ol>
           )}
           {canReply && !replying && (
-            <button type="button" className="reply-add-btn" onClick={() => { setReplying(true); setOpen(true) }}>
-              <Icon name="plus" inherit /> 타래 추가
+            <button
+              type="button" className="reply-add-btn icon-only" onClick={() => { setReplying(true); setOpen(true) }}
+              title="타래 추가" aria-label="타래 추가"
+            >
+              <Icon name="plus" />
             </button>
           )}
           {canReply && replying && (
@@ -197,7 +184,16 @@ function PostBox({ member, date, showDate, root, replies, canReply, totalPosts, 
   )
 }
 
-function formatDate(dateStr) {
+function formatBoxDate(dateStr) {
   const [y, m, d] = dateStr.split('-')
   return `${y}년 ${Number(m)}월 ${Number(d)}일`
+}
+
+// 오늘 인용을 고르면 작성칸이 열리게 하는 훅 (타임라인에서 씀)
+export function useQuoteAutoCompose(isMine, date, setComposing) {
+  const app = useApp()
+  const quoteCount = app?.quoteDraft?.length || 0
+  useEffect(() => {
+    if (isMine && quoteCount > 0 && date === todayStr()) setComposing(true)
+  }, [isMine, quoteCount, date, setComposing])
 }

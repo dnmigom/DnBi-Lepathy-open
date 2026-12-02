@@ -5,15 +5,14 @@ import { loadAllPosts } from '../lib/allPosts.js'
 import { formatDateHeading } from '../lib/format.js'
 import { memberThemeStyle } from '../lib/theme.js'
 import { DIARY_WORD } from '../config.js'
-import MemberTabs from './MemberTabs.jsx'
 import Icon from './Icon.jsx'
 import RemoteImage from './RemoteImage.jsx'
 
 // 사진 갤러리: 사람별로 그 사람이 일기·댓글에 첨부한 사진을 모아 보여줘요. (모두가 서로의 사진을 볼 수 있어요)
-export default function GalleryView() {
+// memberId: 개인 페이지에서 보는 그 사람 (그 사람 것만 보여요)
+export default function GalleryView({ memberId }) {
   const auth = useAuth()
   const app = useApp()
-  const [memberId, setMemberId] = useState(auth.currentMember?.id)
   const [posts, setPosts] = useState([])
   const [progress, setProgress] = useState({ done: 0, total: null })
   const [viewerIndex, setViewerIndex] = useState(null)
@@ -54,7 +53,6 @@ export default function GalleryView() {
     <div className="gallery-view">
       <h2 className="detail-heading">갤러리{loading ? '' : ` · ${photos.length}개`}</h2>
 
-      <MemberTabs value={memberId} onChange={(id) => { setMemberId(id); setViewerIndex(null) }} />
 
       {/* 사진 개수는 제목(갤러리 · n개)에 보여요. 모으는 동안만 진행 상황 표시 */}
       {loading && (

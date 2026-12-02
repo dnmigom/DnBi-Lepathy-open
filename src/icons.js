@@ -22,7 +22,8 @@ export const ICONS = {
   scrollBottom: 'fa-solid fa-angle-down', // 오른쪽 아래: 맨 아래로
   prev: 'fa-solid fa-angle-left',        // 갤러리 이전 사진, 달력 이전 달·이전 해
   next: 'fa-solid fa-angle-right',       // 갤러리 다음 사진, 달력 다음 달·다음 해
-  plus: 'fa-solid fa-plus',              // 반응 추가
+  plus: 'fa-solid fa-plus',              // 타래 추가
+  reactionAdd: 'fa-solid fa-heart',      // 반응 추가 (글·댓글)
   sortDown: 'fa-solid fa-sort-down',     // 펼치기·고르기 표시 (▾ 자리: 달력 제목, 펼쳐서 보기, 댓글, 타래)
   sortUp: 'fa-solid fa-sort-up',         // 접기 표시 (▴ 자리: 접기, 댓글 접기, 타래 접기)
 }

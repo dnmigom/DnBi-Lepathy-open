@@ -5,7 +5,8 @@ import { resizeStickerToDataUrl } from '../lib/image.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
 
-export default function ReactionBar({ entry, onToggle }) {
+// compact: 댓글용. 반응을 동그란 칸 없이 이모지만, 추가된 순서대로(왼쪽→오른쪽) 보여주고 추가 버튼도 작게
+export default function ReactionBar({ entry, onToggle, compact = false }) {
   const auth = useAuth()
   const myId = auth.currentMember?.id
   const [open, setOpen] = useState(false)
@@ -40,7 +41,13 @@ export default function ReactionBar({ entry, onToggle }) {
       .join(', ')
   }
 
-  const activeReactions = allReactions.filter((r) => (entry.reactions?.[r.key]?.length || 0) > 0)
+  const activeReactions = compact
+    // 댓글: 반응이 처음 달린 순서대로 (새 반응은 오른쪽 끝에)
+    ? Object.keys(entry.reactions || {})
+      .filter((k) => (entry.reactions[k]?.length || 0) > 0)
+      .map((k) => allReactions.find((r) => r.key === k))
+      .filter(Boolean)
+    : allReactions.filter((r) => (entry.reactions?.[r.key]?.length || 0) > 0)
 
   function handleFilePicked(e) {
     const file = e.target.files?.[0]
@@ -96,13 +103,13 @@ export default function ReactionBar({ entry, onToggle }) {
   const showingForm = pending || emojiDraft
 
   return (
-    <div className="reaction-bar">
+    <div className={`reaction-bar ${compact ? 'compact' : ''}`}>
       {activeReactions.map((r) => {
         const mine = entry.reactions?.[r.key]?.includes(myId)
         return (
           <button
             key={r.key}
-            className={`reaction-btn ${mine ? 'active' : ''}`}
+            className={compact ? `reaction-plain ${mine ? 'active' : ''}` : `reaction-btn ${mine ? 'active' : ''}`}
             onClick={() => onToggle(r.key)}
             title={`${r.label} · ${namesFor(r.key)}`}
           >
@@ -113,10 +120,10 @@ export default function ReactionBar({ entry, onToggle }) {
 
       <div className="reaction-add-wrap" ref={wrapRef}>
         <button
-          type="button" className="reaction-add-btn icon-only" onClick={() => setOpen((v) => !v)}
+          type="button" className={`reaction-add-btn icon-only ${compact ? 'compact' : ''}`} onClick={() => setOpen((v) => !v)}
           title="반응 추가" aria-label="반응 추가"
         >
-          <Icon name="plus" />
+          <Icon name="reactionAdd" />
         </button>
         {open && (
           <div className="reaction-picker">
