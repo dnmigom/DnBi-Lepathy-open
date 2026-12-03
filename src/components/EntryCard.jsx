@@ -12,7 +12,7 @@ import {
 import { resizeImageFile } from '../lib/image.js'
 import { clearFoldState, useFoldState } from '../lib/foldState.js'
 import { commentDomId, formatClock, postDomId } from '../lib/format.js'
-import { DEFAULT_BODY_OPEN, DEFAULT_COMMENTS_OPEN, PREVIEW_HEIGHT_PX } from '../config.js'
+import { DEFAULT_BODY_OPEN, PREVIEW_HEIGHT_PX } from '../config.js'
 import RemoteImage from './RemoteImage.jsx'
 import Lightbox from './Lightbox.jsx'
 import ReactionBar from './ReactionBar.jsx'
@@ -44,8 +44,21 @@ export default function EntryCard({
 
   const foldKey = `${auth.session?.owner}/${auth.session?.repo}:${date}:${memberId}:${postId}`
   const [bodyOpen, toggleBody, setBodyOpen] = useFoldState(`${foldKey}:body`, DEFAULT_BODY_OPEN)
-  const [commentsOpen, toggleComments, setCommentsOpen] = useFoldState(`${foldKey}:comments`, DEFAULT_COMMENTS_OPEN)
-  // '댓글로 인용'을 고르면 이 글의 댓글칸을 열고 입력칸으로 데려가요
+  // 댓글 접기/펼치기
+  //  - 댓글이 하나도 없으면: 항상 접힌 채로 시작해요. (댓글을 쓰려고 열어도 기억하지 않아요)
+  //  - 댓글이 하나라도 있으면: 기본은 펼침. 직접 접거나 펼친 건 글마다 기억해요.
+  //  - 댓글이 없다가 처음 달리면: 펼쳐요.
+  const hasComments = (entry.comments?.length || 0) > 0
+  const [savedCommentsOpen, toggleSavedComments, setSavedCommentsOpen] = useFoldState(`${foldKey}:comments`, true)
+  const [emptyCommentsOpen, setEmptyCommentsOpen] = useState(false)
+  const commentsOpen = hasComments ? savedCommentsOpen : emptyCommentsOpen
+  const toggleComments = hasComments ? toggleSavedComments : () => setEmptyCommentsOpen((v) => !v)
+  const setCommentsOpen = (v) => (hasComments ? setSavedCommentsOpen(v) : setEmptyCommentsOpen(v))
+  const hadComments = useRef(hasComments)
+  useEffect(() => {
+    if (!hadComments.current && hasComments) setSavedCommentsOpen(true)
+    hadComments.current = hasComments
+  }, [hasComments, setSavedCommentsOpen])
 
   // 알림·검색·북마크·인용에서 이 글(또는 이 글의 댓글)로 이동해 왔을 때:
   // 필요한 부분을 펼치고, 그 위치로 스크롤해서 잠깐 강조해요.
@@ -328,13 +341,17 @@ export default function EntryCard({
       )}
 
       <div className="entry-post-footer">
+        {/* 댓글 버튼: 아이콘만 (댓글이 있으면 옆에 개수). 접힘 = 빈 말풍선, 펼침 = 채운 말풍선 */}
         <button
           type="button"
-          className={`comment-toggle ${commentsOpen ? 'open' : ''}`}
+          className={`comment-toggle icon-only ${commentsOpen ? 'open' : ''}`}
           onClick={toggleComments}
           aria-expanded={commentsOpen}
+          title={commentsOpen ? '댓글 접기' : commentCount > 0 ? `댓글 ${commentCount}개 보기` : '댓글 달기'}
+          aria-label={commentsOpen ? '댓글 접기' : commentCount > 0 ? `댓글 ${commentCount}개 보기` : '댓글 달기'}
         >
-          {commentsOpen ? <>댓글 접기 <Icon name="sortUp" inherit className="caret-up" /></> : <>{commentCount > 0 ? `댓글 ${commentCount}개` : '댓글 달기'} <Icon name="sortDown" inherit className="caret-down" /></>}
+          <Icon name={commentsOpen ? 'commentOpen' : 'comment'} inherit />
+          {commentCount > 0 && <span className="comment-toggle-count">{commentCount}</span>}
         </button>
         {/* 댓글 버튼 오른쪽에 반응 (새 반응은 오른쪽 끝에 붙어요) */}
         <ReactionBar entry={entry} onToggle={handleToggleReaction} />

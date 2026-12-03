@@ -1117,3 +1117,56 @@ body.reaction-dragging, body.reaction-dragging * { cursor: grabbing !important; 
   background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.18s;
 }
 .toggle-switch.on .toggle-knob { transform: translateX(18px); }
+
+/* ---------- v1.0.7.5: 댓글 버튼 아이콘 ---------- */
+.entry-post-footer .comment-toggle.icon-only {
+  display: inline-flex; align-items: center; gap: 5px; align-self: center;
+  height: 34px; min-width: 34px; padding: 0 8px; margin-left: -8px; border-radius: 999px;
+  color: var(--ink-soft); font-size: 13px;
+}
+.comment-toggle.icon-only .app-icon { font-size: 16px; }
+.comment-toggle.icon-only:hover { text-decoration: none; background: var(--surface-sunken); }
+.comment-toggle.icon-only.open { color: var(--author-color, var(--accent)); }
+.comment-toggle-count { font-weight: 700; font-size: 13px; }
+
+/* ---------- v1.0.7.6: 댓글·타래 버튼 (아이콘만, 글쓴이 테마색) ---------- */
+.entry-post-footer .comment-toggle.icon-only,
+.entry-post-footer .comment-toggle.icon-only.open { color: var(--author-color, var(--accent)); }
+.entry-post-footer .replies-toggle.icon-only {
+  display: inline-flex; align-items: center; gap: 5px; align-self: center;
+  height: 34px; min-width: 34px; padding: 0 8px; border-radius: 999px;
+  background: transparent; box-shadow: none; filter: none;
+  color: var(--author-color, var(--accent)); font-size: 13px; font-weight: 700;
+}
+.replies-toggle.icon-only .app-icon { font-size: 16px; }
+.replies-toggle.icon-only:hover { background: var(--surface-sunken); }
+.entry-post-footer .comment-toggle + .replies-toggle { margin-left: 0; }
+
+/* ---------- v1.0.7.6: 타래 글도 첫 글처럼 본문을 왼쪽 끝부터, 양쪽 맞춤 ----------
+   사진은 이름·시각과 같은 줄(첫 글과 같은 모양), 본문은 상자 너비 전체.
+   타래끼리 잇는 선은 본문과 겹치지 않게 상자 왼쪽 여백에 세로로 긋고, 각 사진으로 짧게 가지를 내요. */
+.post-box { --box-pad: 34px; }
+@media (max-width: 640px) { .post-box { --box-pad: 26px; } }
+.thread-item {
+  --reply-avatar: 36px;
+  position: relative; padding: 0 0 22px 0;
+}
+.thread-item:last-child { padding-bottom: 0; }
+.reply-avatar { position: static; }
+.reply-header .author-line { position: static; }
+/* 세로선: 상자 왼쪽 여백 한가운데. 위 점선부터 마지막 타래의 사진 높이까지 끊김 없이 */
+.thread-item { --rail: color-mix(in srgb, var(--author-color) 35%, #ffffff); }
+.thread-item::before {
+  display: block; content: ''; position: absolute; z-index: 0;
+  left: calc(var(--box-pad) / -2 - 1px); top: -12px; bottom: 0; width: 2px; height: auto;
+  border: none; border-radius: 0; background: var(--rail);
+}
+.thread-item:last-child::before { bottom: auto; height: calc(12px + var(--reply-avatar) / 2 + 1px); }
+/* 가지: 세로선에서 사진까지 */
+.thread-item:not(:last-child)::after, .thread-item::after {
+  display: block; content: ''; position: absolute; z-index: 0;
+  left: calc(var(--box-pad) / -2 - 1px); top: calc(var(--reply-avatar) / 2 - 1px); bottom: auto;
+  width: calc(var(--box-pad) / 2 + 1px); height: 2px; background: var(--rail);
+}
+/* 본문 양쪽 맞춤 (첫 글·타래 모두) */
+.entry-content .md p, .entry-content .md li, .entry-content .md blockquote { text-align: justify; }

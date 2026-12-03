@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { addCustomReaction, makeCommentId } from '../lib/dataModel.js'
 import { allReactionsFrom, reactionGroupsFrom } from '../lib/reactions.js'
 import { resizeStickerToDataUrl } from '../lib/image.js'
@@ -101,6 +101,39 @@ export default function ReactionBar({ entry, onToggle, compact = false }) {
 
   const showingForm = pending || emojiDraft
 
+  // 반응 고르는 창이 화면(또는 글 상자) 밖으로 잘리지 않게 옆으로 밀어줘요.
+  // 반응이 많아서 추가 버튼이 오른쪽 끝에 있으면 창을 왼쪽으로 당겨요.
+  const pickerRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = pickerRef.current
+    if (!open || !el) return undefined
+    function place() {
+      el.style.left = '0px'
+      const r = el.getBoundingClientRect()
+      // 넘어가면 잘리는 범위: 화면 + 글자가 넘치면 숨기는 바깥 상자들
+      let lo = 8
+      let hi = window.innerWidth - 8
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (/(hidden|clip|auto|scroll)/.test(getComputedStyle(a).overflowX)) {
+          const ar = a.getBoundingClientRect()
+          lo = Math.max(lo, ar.left + 4)
+          hi = Math.min(hi, ar.right - 4)
+        }
+      }
+      let dx = 0
+      if (r.right > hi) dx = hi - r.right
+      if (r.left + dx < lo) dx = lo - r.left
+      if (!dx) return
+      el.style.left = `${dx}px`
+      // 글씨 크기(%) 설정 때문에 화면이 확대·축소돼 있으면 실제로 움직인 만큼 다시 맞춰요
+      const moved = el.getBoundingClientRect().left - r.left
+      if (moved && Math.abs(moved - dx) > 0.5) el.style.left = `${(dx * dx) / moved}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open, showingForm])
+
   return (
     <div className={`reaction-bar ${compact ? 'compact' : ''}`}>
       {activeReactions.map((r) => {
@@ -125,7 +158,7 @@ export default function ReactionBar({ entry, onToggle, compact = false }) {
           <Icon name="reactionAdd" />
         </button>
         {open && (
-          <div className="reaction-picker">
+          <div className="reaction-picker" ref={pickerRef}>
             {!showingForm ? (
               <>
                 {/* 반응 목록: 5줄이 넘으면 이 안에서만 스크롤돼요 */}

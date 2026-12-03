@@ -14,14 +14,8 @@ export default function SettingsModal({ onClose }) {
   const [color, setColor] = useState(auth.currentMember?.color)
   const [bgColor, setBgColor] = useState(auth.currentMember?.bgColor || BG_PALETTE[0])
   const [avatar, setAvatar] = useState(auth.currentMember?.avatar || null)
-  // 모두의 일기에서 맨 앞(PC 왼쪽, 모바일 위)에 보일 사람. 사람마다 따로 저장돼요.
-  const savedFrontId = auth.currentMember?.frontMemberId || ''
-  const [frontMemberId, setFrontMemberId] = useState(savedFrontId)
   // 글씨 크기(%) — 프로필에 저장돼서 다른 기기에서도 그대로예요. 고르는 즉시 미리 보여주고, 저장 안 하고 닫으면 되돌려요.
   const savedFontScale = auth.currentMember?.fontScale || 100
-  // 시간 표시: '24'(13:05) / '12'(오후 1:05) — 사람마다 따로, 프로필에 저장
-  const savedTimeFormat = auth.currentMember?.timeFormat === '12' ? '12' : '24'
-  const [timeFormat, setTimeFormat] = useState(savedTimeFormat)
   const [fontScale, setFontScale] = useState(savedFontScale)
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(fontScale / 100))
@@ -71,14 +65,12 @@ export default function SettingsModal({ onClose }) {
   const profileChanged = color !== auth.currentMember?.color
     || avatar !== (auth.currentMember?.avatar || null)
     || bgColor !== (auth.currentMember?.bgColor || BG_PALETTE[0])
-    || frontMemberId !== savedFrontId
     || fontScale !== savedFontScale
-    || timeFormat !== savedTimeFormat
 
   async function handleSaveProfile() {
     setSavingProfile(true)
     try {
-      const updated = await updateMember(auth.client, auth.config, auth.configSha, auth.currentMember.id, { color, bgColor, avatar, frontMemberId: frontMemberId || null, fontScale, timeFormat })
+      const updated = await updateMember(auth.client, auth.config, auth.configSha, auth.currentMember.id, { color, bgColor, avatar, fontScale })
       auth.setConfig(updated)
       await auth.refreshConfig()
     } finally {
@@ -165,14 +157,6 @@ export default function SettingsModal({ onClose }) {
           <ColorPicker value={color} onChange={setColor} />
           <ColorPicker value={bgColor} onChange={setBgColor} label="배경색" palette={BG_PALETTE} />
           <label className="settings-front-member">
-            <span>시간 표시</span>
-            <select value={timeFormat} onChange={(e) => setTimeFormat(e.target.value)}>
-              <option value="24">24시간 (13:05)</option>
-              <option value="12">12시간 (오후 1:05)</option>
-            </select>
-            <small>글과 댓글에 보이는 시각의 형식이에요. 본인에게만 적용됩니다.</small>
-          </label>
-          <label className="settings-front-member">
             <span>글씨 크기</span>
             <select value={fontScale} onChange={(e) => setFontScale(Number(e.target.value))}>
               {/* 10%부터 200%까지 10%씩 */}
@@ -182,20 +166,6 @@ export default function SettingsModal({ onClose }) {
             </select>
             <small>홈페이지 전체 글씨 크기를 변경합니다. 프로필 저장을 누르면 타 기기에 연동됩니다.</small>
           </label>
-          {auth.members.length > 1 && (
-            <label className="settings-front-member">
-              <span>모두의 {DIARY_WORD}에서 먼저 보일 사람</span>
-              <select value={frontMemberId} onChange={(e) => setFrontMemberId(e.target.value)}>
-                <option value="">기본 순서 (멤버 목록 순)</option>
-                {auth.members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.displayName}{m.id === auth.currentMember?.id ? ' (나)' : ''}
-                  </option>
-                ))}
-              </select>
-              <small>설정 시 우측과 좌측에서 먼저 보이도록 변경되며 본인만 적용됩니다.</small>
-            </label>
-          )}
           <button className="btn btn-primary btn-small" onClick={handleSaveProfile} disabled={savingProfile || !profileChanged}>
             {savingProfile ? '저장 중...' : '프로필 저장'}
           </button>

@@ -12,7 +12,6 @@ import { buildQuoteRefs, loadQuoteRefs } from './lib/quoteRefs.js'
 import { todayStr } from './lib/dataModel.js'
 import { loadUserState, targetKey, updateUserState } from './lib/userState.js'
 import { DEFAULT_BG_GRADIENT } from './lib/theme.js'
-import { setClockMode } from './lib/format.js'
 import { setNotifyMembers } from './lib/inbox.js'
 import { targetFromHash } from './lib/shareLink.js'
 import './app.css'
@@ -209,7 +208,6 @@ function Shell() {
   if (!ready) return <Setup />
 
   // 시간 표시(12/24시간)는 사람마다 설정해요. 화면을 그리기 전에 알려줘요.
-  setClockMode(auth.currentMember?.timeFormat)
   setNotifyMembers(auth.members)
 
   let content

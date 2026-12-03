@@ -8,10 +8,10 @@ export const SITE_TITLE = '단비레파시'
 // 1) 로고 파일을 프로젝트의 public 폴더에 넣어요. (예: public/logo.png)
 // 2) 아래 LOGO_IMAGE에 파일 이름을 적어요. (예: 'logo.png')
 // 비워두면('') 지금처럼 SITE_TITLE 글자가 보여요. 그림을 못 불러오면 자동으로 글자로 돌아가요.
-export const LOGO_IMAGE = 'logo.png'
+export const LOGO_IMAGE = ''
 // 로고 높이(px). 너비는 그림 비율에 맞춰 자동이에요.
-export const LOGO_HEIGHT = 120 // PC
-export const LOGO_HEIGHT_MOBILE = 120 // 모바일
+export const LOGO_HEIGHT = 150 // PC
+export const LOGO_HEIGHT_MOBILE = 150 // 모바일
 
 // "일지"라는 단어를 "일기", "다이어리" 등 다른 말로 바꾸고 싶다면 여기만 바꾸면 돼요.
 // 예: '일기' 로 바꾸면 "OO의 일지" → "OO의 일기" 처럼 화면 문구가 전부 바뀝니다.
@@ -28,6 +28,6 @@ export const PREVIEW_HEIGHT_PX = 160
 
 // 한 번도 접거나 펼친 적 없는 글/댓글의 처음 상태. (한 번 누르면 그 뒤로는 마지막 상태를 기억해요)
 export const DEFAULT_BODY_OPEN = true
-export const DEFAULT_COMMENTS_OPEN = true
+export const DEFAULT_COMMENTS_OPEN = false
 // 일기 아래에 이어 단 '타래'(하위 일기)를 처음에 펼쳐 둘지 (한 번 접거나 펼치면 그 상태를 기억해요)
 export const DEFAULT_REPLIES_OPEN = true

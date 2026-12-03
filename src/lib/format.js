@@ -7,21 +7,14 @@ export function formatDateHeading(dateStr) {
   return `${y}년 ${m}월 ${d}일 (${weekday})`
 }
 
-// 시간 표시 방식: '24' → 13:05, '12' → 오후 1:05
-// 사람마다 설정(내 프로필 → 시간 표시)에서 고르고, App이 화면을 그리기 전에 setClockMode로 알려줘요.
-let clockMode = '24'
-export function setClockMode(mode) {
-  clockMode = mode === '12' ? '12' : '24'
-}
-
+// 시각은 24시간 형식으로 보여줘요 (13:05)
 function clockOf(d) {
   const h = d.getHours()
   const m = String(d.getMinutes()).padStart(2, '0')
-  if (clockMode === '12') return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${m}`
   return `${String(h).padStart(2, '0')}:${m}`
 }
 
-/** ISO 시각 → '13:05' 또는 '오후 1:05' (설정에 따라) */
+/** ISO 시각 → '13:05' */
 export function formatClock(iso) {
   if (!iso) return ''
   const d = new Date(iso)

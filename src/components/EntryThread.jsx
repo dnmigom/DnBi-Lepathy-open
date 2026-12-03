@@ -112,8 +112,13 @@ export function PostBox({ member, date, showDate, root, replies, canReply, total
 
   // 타래 접기/펼치기 버튼: 맨 위 일기의 '댓글' 버튼 오른쪽에 붙어요
   const repliesToggle = replies.length > 0 && (
-    <button type="button" className="replies-toggle" onClick={toggle} aria-expanded={open}>
-      {open ? <>타래 접기 <Icon name="sortUp" inherit className="caret-up" /></> : <>타래 {replies.length}개 펼치기 <Icon name="sortDown" inherit className="caret-down" /></>}
+    <button
+      type="button" className={`replies-toggle icon-only ${open ? 'open' : ''}`} onClick={toggle} aria-expanded={open}
+      title={open ? '타래 접기' : `타래 ${replies.length}개 펼치기`} aria-label={open ? '타래 접기' : `타래 ${replies.length}개 펼치기`}
+    >
+      {/* 접힘 = 빈 신문, 펼침 = 채운 신문. 옆 숫자는 타래 개수 */}
+      <Icon name={open ? 'repliesOpen' : 'replies'} inherit />
+      <span className="replies-toggle-count">{replies.length}</span>
     </button>
   )
 
