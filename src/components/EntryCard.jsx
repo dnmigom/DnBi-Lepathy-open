@@ -23,7 +23,8 @@ import Icon from './Icon.jsx'
 import QuoteBox from './QuoteBox.jsx'
 import QuoteButton from './QuoteButton.jsx'
 import RichText from './RichText.jsx'
-import ShareButton from './ShareButton.jsx'
+import MoreMenu from './MoreMenu.jsx'
+import { copyLink } from '../lib/shareLink.js'
 import AuthorLine from './AuthorLine.jsx'
 
 // 스레드 안의 글 하나. 작성자 이름/아바타는 스레드(EntryThread) 머리에 한 번만 보여요.
@@ -249,20 +250,15 @@ export default function EntryCard({
             {bookmarkedCount > 0 && (
               <span className="action-count" title={`${bookmarkedCount}명이 북마크했어요`}>{bookmarkedCount}</span>
             )}
-            {isMine && <>
-            <button
-              className="btn btn-ghost btn-small icon-btn" onClick={() => setEditing(true)}
-              title="수정" aria-label="수정"
-            >
-              <Icon name="edit" />
-            </button>
-            <button
-              className="btn btn-ghost btn-small btn-danger icon-btn" onClick={handleDelete} disabled={busy}
-              title="삭제" aria-label="삭제"
-            >
-              <Icon name="delete" />
-            </button>
-            </>}
+            {/* 맨 오른쪽 '…': 링크 복사 / 수정 / 삭제 (수정·삭제는 내 글만) */}
+            <MoreMenu
+              label="글 더보기"
+              items={[
+                { key: 'link', icon: 'share', label: '링크 복사 (붙여넣으면 인용돼요)', onClick: () => copyLink({ type: 'post', date, memberId, postId }) },
+                isMine && { key: 'edit', icon: 'edit', label: '수정', onClick: () => setEditing(true) },
+                isMine && { key: 'delete', icon: 'delete', label: '삭제', onClick: handleDelete, danger: true, disabled: busy },
+              ]}
+            />
           </div>
   )
 
@@ -355,8 +351,7 @@ export default function EntryCard({
         </button>
         {/* 댓글 버튼 오른쪽에 반응 (새 반응은 오른쪽 끝에 붙어요) */}
         <ReactionBar entry={entry} onToggle={handleToggleReaction} />
-        {/* 공유: 링크 복사 → 다른 글·댓글 입력칸에 붙여넣으면 인용 */}
-        <ShareButton target={{ type: 'post', date, memberId, postId }} className="post-share-btn" />
+        <span className="footer-spacer" />
         {footerExtra}
       </div>
 

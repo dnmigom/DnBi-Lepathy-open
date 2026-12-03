@@ -1170,3 +1170,58 @@ body.reaction-dragging, body.reaction-dragging * { cursor: grabbing !important; 
 }
 /* 본문 양쪽 맞춤 (첫 글·타래 모두) */
 .entry-content .md p, .entry-content .md li, .entry-content .md blockquote { text-align: justify; }
+
+/* ---------- v1.0.7.7: 반응 추가 버튼 (웃는 얼굴, 점선 원 없음) ---------- */
+.reaction-add-btn, .reaction-add-btn.icon-only, .reaction-add-btn.icon-only.compact { border: none; }
+.reaction-add-btn.icon-only .app-icon { font-size: 18px; }
+.reaction-add-btn.icon-only.compact .app-icon { font-size: 14px; }
+
+/* ---------- v1.0.7.7: 구분선 — 글↔댓글은 점선, 글↔타래는 실선 ---------- */
+.comment-section { border-top-style: dashed; }
+.replies { border-top-style: solid; }
+
+/* ---------- v1.0.7.7: 타래 연결선 없음 ---------- */
+.thread-item::before, .thread-item::after, .thread-item:not(:last-child)::after { display: none; content: none; }
+
+/* ---------- v1.0.7.7: 글 아래 줄 — 공유 버튼 자리를 비워서 타래 버튼은 오른쪽 끝 ---------- */
+.entry-post-footer > .footer-spacer { order: 2; margin-left: auto; }
+
+/* ---------- v1.0.7.7: '…' 더보기 (링크 복사·수정·삭제) ---------- */
+.more-menu { position: relative; display: inline-flex; }
+.more-menu-btn {
+  border: none; background: transparent; cursor: pointer; padding: 0;
+  width: 34px; height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--author-color, var(--accent));
+}
+.more-menu-btn .app-icon { font-size: 16px; }
+.more-menu-btn:hover, .more-menu-btn.open { background: var(--surface-sunken); }
+.comment-more .more-menu-btn { width: 26px; height: 26px; }
+.comment-more .more-menu-btn .app-icon { font-size: 13px; opacity: 0.8; }
+.more-menu-pop {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 35;
+  display: flex; flex-direction: column; gap: 2px; padding: 4px;
+  background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+.more-menu-item {
+  border: none; background: transparent; cursor: pointer; padding: 0;
+  width: 36px; height: 36px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--author-color, var(--accent));
+}
+.more-menu-item .app-icon { font-size: 15px; }
+.more-menu-item:hover { background: var(--surface-sunken); }
+.more-menu-item:disabled { opacity: 0.4; cursor: default; }
+.comment-more .more-menu-item { width: 32px; height: 32px; }
+.comment-more .more-menu-item .app-icon { font-size: 13px; }
+.more-menu-toast { right: 0; transform: none; }
+
+/* ---------- v1.0.7.7: 로고 크기 (config.js의 LOGO_HEIGHT 그대로) ---------- */
+.logo-img { max-width: min(100%, 92vw); }
+/* 글씨 크기(%) 설정과 상관없이 로고는 정한 높이 그대로 */
+.logo-img { height: calc(var(--logo-h, 36px) / var(--font-scale, 1)); }
+@media (max-width: 640px) {
+  .logo-img { height: calc(var(--logo-h-m, 28px) / var(--font-scale, 1)); }
+}
+/* 남의 글·댓글: '…' 대신 링크 복사 버튼 하나 */
+.more-menu.single .more-menu-btn .app-icon { font-size: 15px; }
+.comment-more.single .more-menu-btn .app-icon { font-size: 12px; }

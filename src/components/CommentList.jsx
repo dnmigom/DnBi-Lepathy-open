@@ -12,7 +12,8 @@ import ReactionBar from './ReactionBar.jsx'
 import QuoteButton from './QuoteButton.jsx'
 import QuoteBox from './QuoteBox.jsx'
 import RichText from './RichText.jsx'
-import ShareButton from './ShareButton.jsx'
+import MoreMenu from './MoreMenu.jsx'
+import { copyLink } from '../lib/shareLink.js'
 import { commentQuotes } from '../lib/quoteRefs.js'
 
 // 댓글 목록
@@ -85,8 +86,7 @@ export default function CommentList({
                 <div className="comment-meta">
                   <span className="comment-author" style={member?.color ? { color: member.color } : undefined}>{member?.displayName || c.author}</span>
                   <span className="comment-time">{formatMonthDayClock(c.createdAt)}</span>
-                  {/* 공유(링크 복사) → 반응 순서. 반응은 추가된 순서대로 오른쪽에 붙어요 */}
-                  {date && <ShareButton target={{ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }} className="comment-share-btn" />}
+                  {/* 반응: 추가된 순서대로 오른쪽에 붙어요 */}
                   {onToggleCommentReaction && (
                     <ReactionBar entry={c} compact onToggle={(key) => onToggleCommentReaction(c.id, key)} />
                   )}
@@ -100,22 +100,16 @@ export default function CommentList({
                       >
                         <Icon name={bookmarked ? 'bookmarked' : 'bookmark'} />
                       </button>
-                      {isMine && (
-                        <>
-                          <button
-                            type="button" className="comment-action-btn" onClick={() => startEdit(c)}
-                            title="수정" aria-label="댓글 수정" disabled={busy}
-                          >
-                            <Icon name="edit" />
-                          </button>
-                          <button
-                            type="button" className="comment-action-btn" onClick={() => handleDelete(c.id)}
-                            title="삭제" aria-label="댓글 삭제" disabled={busy}
-                          >
-                            <Icon name="delete" />
-                          </button>
-                        </>
-                      )}
+                      {/* 맨 오른쪽 '…': 링크 복사 / 수정 / 삭제 (수정·삭제는 내 댓글만) */}
+                      <MoreMenu
+                        className="comment-more"
+                        label="댓글 더보기"
+                        items={[
+                          date && { key: 'link', icon: 'share', label: '링크 복사 (붙여넣으면 인용돼요)', onClick: () => copyLink({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }) },
+                          isMine && { key: 'edit', icon: 'edit', label: '수정', onClick: () => startEdit(c), disabled: busy },
+                          isMine && { key: 'delete', icon: 'delete', label: '삭제', onClick: () => handleDelete(c.id), danger: true, disabled: busy },
+                        ]}
+                      />
                     </span>
                   )}
                 </div>

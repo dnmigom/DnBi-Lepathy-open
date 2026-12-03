@@ -67,6 +67,12 @@ export async function snapshotFromTarget(client, t) {
   return { ...snap, key: targetKey(snap) }
 }
 
+/** 글/댓글 링크를 복사하고, 보여줄 안내 글을 돌려줘요 */
+export async function copyLink(target) {
+  const ok = await copyText(shareUrl(target))
+  return ok ? '링크를 복사했어요' : '복사하지 못했어요'
+}
+
 /** 클립보드에 복사 (안 되는 브라우저는 예전 방식으로) */
 export async function copyText(text) {
   try {

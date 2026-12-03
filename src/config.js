@@ -8,7 +8,7 @@ export const SITE_TITLE = '단비레파시'
 // 1) 로고 파일을 프로젝트의 public 폴더에 넣어요. (예: public/logo.png)
 // 2) 아래 LOGO_IMAGE에 파일 이름을 적어요. (예: 'logo.png')
 // 비워두면('') 지금처럼 SITE_TITLE 글자가 보여요. 그림을 못 불러오면 자동으로 글자로 돌아가요.
-export const LOGO_IMAGE = ''
+export const LOGO_IMAGE = 'logo.png'
 // 로고 높이(px). 너비는 그림 비율에 맞춰 자동이에요.
 export const LOGO_HEIGHT = 150 // PC
 export const LOGO_HEIGHT_MOBILE = 150 // 모바일
