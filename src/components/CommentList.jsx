@@ -103,9 +103,9 @@ export default function CommentList({
                       {/* 맨 오른쪽 '…': 링크 복사 / 수정 / 삭제 (수정·삭제는 내 댓글만) */}
                       <MoreMenu
                         className="comment-more"
-                        label="댓글 더보기"
+                        label="더보기"
                         items={[
-                          date && { key: 'link', icon: 'share', label: '링크 복사 (붙여넣으면 인용돼요)', onClick: () => copyLink({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }) },
+                          date && { key: 'link', icon: 'share', label: '링크 복사', onClick: () => copyLink({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }) },
                           isMine && { key: 'edit', icon: 'edit', label: '수정', onClick: () => startEdit(c), disabled: busy },
                           isMine && { key: 'delete', icon: 'delete', label: '삭제', onClick: () => handleDelete(c.id), danger: true, disabled: busy },
                         ]}

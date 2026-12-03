@@ -1225,3 +1225,26 @@ body.reaction-dragging, body.reaction-dragging * { cursor: grabbing !important; 
 /* 남의 글·댓글: '…' 대신 링크 복사 버튼 하나 */
 .more-menu.single .more-menu-btn .app-icon { font-size: 15px; }
 .comment-more.single .more-menu-btn .app-icon { font-size: 12px; }
+
+/* ---------- v1.0.7.9: 타래와 타래 사이 실선 ---------- */
+.thread-item { padding-bottom: 12px; }
+.thread-item:last-child { padding-bottom: 0; }
+.thread-item + .thread-item { border-top: 1px solid var(--line); padding-top: 12px; }
+.replies .reply-composer:not(:first-child) { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* ---------- v1.0.7.9: 타래 추가 버튼 = 접힌 타래 아이콘 (댓글·반응 줄 오른쪽 끝) ---------- */
+.entry-post-footer .replies-toggle.reply-add { margin-left: auto; }
+.entry-post-footer .footer-spacer + .replies-toggle.reply-add { margin-left: 0; }
+.replies-toggle.reply-add:disabled { opacity: 0.45; cursor: default; background: transparent; }
+
+/* ---------- v1.0.7.9: 드롭다운 화살표 caret-down / caret-up ---------- */
+.app-icon.caret-down, .app-icon.caret-up { font-size: 0.95em; top: 0; margin-left: 4px; vertical-align: -0.05em; }
+.select-wrap { position: relative; display: inline-flex; align-items: center; width: 100%; }
+.select-wrap select {
+  -webkit-appearance: none; -moz-appearance: none; appearance: none;
+  width: 100%; padding-right: 32px; background-image: none;
+}
+.select-wrap .select-caret {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; color: var(--ink-soft); font-size: 14px;
+}

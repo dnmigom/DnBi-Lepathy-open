@@ -122,9 +122,30 @@ export function PostBox({ member, date, showDate, root, replies, canReply, total
     </button>
   )
 
+  // 타래 추가 버튼: 접힌 타래 아이콘(빈 신문)과 같은 모양
+  //  - 타래가 없으면: 첫 글의 댓글·반응 줄 오른쪽에
+  //  - 타래가 있으면: 가장 최근 타래의 댓글·반응 줄 오른쪽에 (첫 글 자리는 타래 접기·펼치기)
+  const startReply = () => { setReplying(true); setOpen(true) }
+  const addReplyBtn = canReply && (
+    <button
+      type="button" className={`replies-toggle icon-only reply-add ${replying ? 'active' : ''}`}
+      onClick={startReply} disabled={replying} title="타래 추가" aria-label="타래 추가"
+    >
+      <Icon name="replies" inherit />
+    </button>
+  )
+  const newestReplyId = replies.reduce(
+    (best, p) => (!best || (p.json.createdAt || '') >= (best.json.createdAt || '') ? p : best), null,
+  )?.postId
+
+  const footerFor = (p, isHead) => {
+    if (isHead) return replies.length > 0 ? repliesToggle : addReplyBtn
+    return p.postId === newestReplyId ? addReplyBtn : null
+  }
+
   const card = (p, isHead) => (
     <EntryCard
-      footerExtra={isHead ? repliesToggle : null}
+      footerExtra={footerFor(p, isHead)}
       actionsInBox={isHead}
       actionsTarget={isHead ? actionsSlot : null}
       entry={p.json}
@@ -149,7 +170,7 @@ export function PostBox({ member, date, showDate, root, replies, canReply, total
 
       {card(root, true)}
 
-      {(replies.length > 0 || canReply) && (
+      {((open && replies.length > 0) || (canReply && replying)) && (
         <div className="replies">
           {open && replies.length > 0 && (
             <ol className="thread-list">
@@ -157,14 +178,6 @@ export function PostBox({ member, date, showDate, root, replies, canReply, total
                 <li className="thread-item" key={p.postId}>{card(p, false)}</li>
               ))}
             </ol>
-          )}
-          {canReply && !replying && (
-            <button
-              type="button" className="reply-add-btn icon-only" onClick={() => { setReplying(true); setOpen(true) }}
-              title="타래 추가" aria-label="타래 추가"
-            >
-              <Icon name="plus" />
-            </button>
           )}
           {canReply && replying && (
             <div className="reply-composer">

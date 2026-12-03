@@ -252,9 +252,9 @@ export default function EntryCard({
             )}
             {/* 맨 오른쪽 '…': 링크 복사 / 수정 / 삭제 (수정·삭제는 내 글만) */}
             <MoreMenu
-              label="글 더보기"
+              label="더보기"
               items={[
-                { key: 'link', icon: 'share', label: '링크 복사 (붙여넣으면 인용돼요)', onClick: () => copyLink({ type: 'post', date, memberId, postId }) },
+                { key: 'link', icon: 'share', label: '링크 복사', onClick: () => copyLink({ type: 'post', date, memberId, postId }) },
                 isMine && { key: 'edit', icon: 'edit', label: '수정', onClick: () => setEditing(true) },
                 isMine && { key: 'delete', icon: 'delete', label: '삭제', onClick: handleDelete, danger: true, disabled: busy },
               ]}
@@ -343,8 +343,8 @@ export default function EntryCard({
           className={`comment-toggle icon-only ${commentsOpen ? 'open' : ''}`}
           onClick={toggleComments}
           aria-expanded={commentsOpen}
-          title={commentsOpen ? '댓글 접기' : commentCount > 0 ? `댓글 ${commentCount}개 보기` : '댓글 달기'}
-          aria-label={commentsOpen ? '댓글 접기' : commentCount > 0 ? `댓글 ${commentCount}개 보기` : '댓글 달기'}
+          title={commentsOpen ? '댓글 접기' : commentCount > 0 ? `댓글 ${commentCount}개 보기` : '댓글'}
+          aria-label={commentsOpen ? '댓글 접기' : commentCount > 0 ? `댓글 ${commentCount}개 보기` : '댓글'}
         >
           <Icon name={commentsOpen ? 'commentOpen' : 'comment'} inherit />
           {commentCount > 0 && <span className="comment-toggle-count">{commentCount}</span>}

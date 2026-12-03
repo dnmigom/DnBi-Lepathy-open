@@ -30,8 +30,8 @@ export const ICONS = {
   next: 'fa-solid fa-angle-right',       // 갤러리 다음 사진, 달력 다음 달·다음 해
   plus: 'fa-solid fa-plus',              // 타래 추가
   reactionAdd: 'fa-regular fa-face-smile',      // 반응 추가 (글·댓글)
-  sortDown: 'fa-solid fa-sort-down',     // 펼치기·고르기 표시 (▾ 자리: 달력 제목, 펼쳐서 보기, 댓글, 타래)
-  sortUp: 'fa-solid fa-sort-up',         // 접기 표시 (▴ 자리: 접기, 댓글 접기, 타래 접기)
+  sortDown: 'fa-solid fa-caret-down',    // 드롭다운: 닫혀 있을 때 (날짜 고르기, 펼쳐서 전체 보기)
+  sortUp: 'fa-solid fa-caret-up',        // 드롭다운: 열려 있을 때 (접기)
 }
 
 // 알림이 왔을 때 종 버튼 오른쪽 위에 뜨는 숫자 동그라미 색 (숫자는 흰색)

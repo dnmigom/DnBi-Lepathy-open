@@ -25,6 +25,7 @@ export default function SettingsModal({ onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [savingProfile, setSavingProfile] = useState(false)
+  const [fontSelectOpen, setFontSelectOpen] = useState(false)
 
   // 알림 종류별 켜기/끄기 — 누르면 바로 저장 (사람마다 따로, 다른 기기에서도 그대로)
   const [notifySaving, setNotifySaving] = useState(null)
@@ -158,12 +159,22 @@ export default function SettingsModal({ onClose }) {
           <ColorPicker value={bgColor} onChange={setBgColor} label="배경색" palette={BG_PALETTE} />
           <label className="settings-front-member">
             <span>글씨 크기</span>
-            <select value={fontScale} onChange={(e) => setFontScale(Number(e.target.value))}>
-              {/* 10%부터 200%까지 10%씩 */}
-              {Array.from({ length: 20 }, (_, i) => (i + 1) * 10).map((v) => (
-                <option key={v} value={v}>{v}%{v === 100 ? ' (기본)' : ''}</option>
-              ))}
-            </select>
+            {/* 드롭다운 화살표: 닫힘 caret-down / 열림 caret-up */}
+            <span className={`select-wrap ${fontSelectOpen ? 'open' : ''}`}>
+              <select
+                value={fontScale}
+                onChange={(e) => { setFontScale(Number(e.target.value)); setFontSelectOpen(false) }}
+                onMouseDown={() => setFontSelectOpen((v) => !v)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') setFontSelectOpen(true); if (e.key === 'Escape' || e.key === 'Tab') setFontSelectOpen(false) }}
+                onBlur={() => setFontSelectOpen(false)}
+              >
+                {/* 10%부터 200%까지 10%씩 */}
+                {Array.from({ length: 20 }, (_, i) => (i + 1) * 10).map((v) => (
+                  <option key={v} value={v}>{v}%{v === 100 ? ' (기본)' : ''}</option>
+                ))}
+              </select>
+              <Icon name={fontSelectOpen ? 'sortUp' : 'sortDown'} inherit className="select-caret" />
+            </span>
             <small>홈페이지 전체 글씨 크기를 변경합니다. 프로필 저장을 누르면 타 기기에 연동됩니다.</small>
           </label>
           <button className="btn btn-primary btn-small" onClick={handleSaveProfile} disabled={savingProfile || !profileChanged}>
