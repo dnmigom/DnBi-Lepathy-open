@@ -100,13 +100,13 @@ export default function CommentList({
                       >
                         <Icon name={bookmarked ? 'bookmarked' : 'bookmark'} />
                       </button>
-                      {/* 맨 오른쪽 '…': 링크 복사 / 수정 / 삭제 (수정·삭제는 내 댓글만) */}
+                      {/* 맨 오른쪽 '…': 수정 / 링크 복사 / 삭제 (수정·삭제는 내 댓글만) */}
                       <MoreMenu
                         className="comment-more"
                         label="더보기"
                         items={[
-                          date && { key: 'link', icon: 'share', label: '링크 복사', onClick: () => copyLink({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }) },
                           isMine && { key: 'edit', icon: 'edit', label: '수정', onClick: () => startEdit(c), disabled: busy },
+                          date && { key: 'link', icon: 'share', label: '링크 복사', onClick: () => copyLink({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }) },
                           isMine && { key: 'delete', icon: 'delete', label: '삭제', onClick: () => handleDelete(c.id), danger: true, disabled: busy },
                         ]}
                       />

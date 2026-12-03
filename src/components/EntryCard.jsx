@@ -250,12 +250,12 @@ export default function EntryCard({
             {bookmarkedCount > 0 && (
               <span className="action-count" title={`${bookmarkedCount}명이 북마크했어요`}>{bookmarkedCount}</span>
             )}
-            {/* 맨 오른쪽 '…': 링크 복사 / 수정 / 삭제 (수정·삭제는 내 글만) */}
+            {/* 맨 오른쪽 '…': 수정 / 링크 복사 / 삭제 (수정·삭제는 내 글만) */}
             <MoreMenu
               label="더보기"
               items={[
-                { key: 'link', icon: 'share', label: '링크 복사', onClick: () => copyLink({ type: 'post', date, memberId, postId }) },
                 isMine && { key: 'edit', icon: 'edit', label: '수정', onClick: () => setEditing(true) },
+                { key: 'link', icon: 'share', label: '링크 복사', onClick: () => copyLink({ type: 'post', date, memberId, postId }) },
                 isMine && { key: 'delete', icon: 'delete', label: '삭제', onClick: handleDelete, danger: true, disabled: busy },
               ]}
             />

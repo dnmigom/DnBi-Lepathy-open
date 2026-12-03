@@ -1248,3 +1248,8 @@ body.reaction-dragging, body.reaction-dragging * { cursor: grabbing !important; 
   position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
   pointer-events: none; color: var(--ink-soft); font-size: 14px;
 }
+
+/* ---------- v1.0.8.2: 검색·알림·유저 버튼은 로고 높이와 상관없이 항상 오른쪽 위 ---------- */
+.topbar { align-items: start; }
+.topbar .logo { align-self: center; }
+.topbar-actions { align-self: start; }
