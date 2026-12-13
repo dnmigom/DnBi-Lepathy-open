@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth, FIXED_REPO } from '../context/AuthContext.jsx'
 import { initConfig, addMember } from '../lib/dataModel.js'
 import { SITE_TITLE, DIARY_WORD } from '../config.js'
 import AvatarPicker from './AvatarPicker.jsx'
@@ -29,8 +29,12 @@ export default function Setup() {
 
   if (!auth.session) {
     return (
-      <ScreenShell title="저장소 연결하기" subtitle={`${DIARY_WORD} 데이터를 저장할 GitHub private 레포와 개인 액세스 토큰을 입력해주세요.`}>
+      <ScreenShell
+        title={FIXED_REPO ? '로그인' : '저장소 연결하기'}
+        subtitle={FIXED_REPO ? '내 GitHub 토큰을 입력해주세요.' : `${DIARY_WORD} 데이터를 저장할 GitHub private 레포와 개인 액세스 토큰을 입력해주세요.`}
+      >
         <form onSubmit={handleConnect} className="setup-form">
+          {!FIXED_REPO && <>
           <label>
             <span>레포 소유자 (아이디)</span>
             <input
@@ -45,10 +49,11 @@ export default function Setup() {
               value={form.repo} onChange={(e) => setForm({ ...form, repo: e.target.value })}
             />
           </label>
+          </>}
           <label>
             <span>Personal Access Token</span>
             <input
-              type="password" placeholder="ghp_..." required
+              type="password" placeholder="ghp_... 또는 github_pat_..." required autoComplete="current-password"
               value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })}
             />
           </label>
@@ -60,12 +65,13 @@ export default function Setup() {
             <span>이 기기에서 로그인 유지 (공용 컴퓨터라면 체크 해제 — 탭을 닫으면 토큰이 지워져요)</span>
           </label>
           <p className="setup-hint">
-            토큰은 이 브라우저에만 저장돼요. GitHub → Settings → Developer settings →
-            Personal access tokens에서 해당 레포에 대한 <b>Contents 읽기/쓰기</b> 권한으로 발급해주세요.
+            토큰은 이 브라우저에만 저장돼요. GitHub → Settings → Developer settings → Personal access tokens에서 발급해요.<br />
+            · 저장소 주인: Fine-grained 토큰, 이 저장소의 <b>Contents 읽기/쓰기</b><br />
+            · 초대받은 사람: <b>Tokens (classic)</b>, <b>repo</b> 체크 (Fine-grained 토큰으로는 남의 저장소에 접근할 수 없어요)
           </p>
           {error && <p className="setup-error">{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={loading}>
-            {loading ? '연결하는 중...' : '연결하기'}
+            {loading ? (FIXED_REPO ? '로그인하는 중...' : '연결하는 중...') : (FIXED_REPO ? '로그인' : '연결하기')}
           </button>
         </form>
       </ScreenShell>
@@ -79,7 +85,7 @@ export default function Setup() {
   if (auth.status === 'error') {
     return (
       <ScreenShell title="연결 실패" subtitle={auth.error}>
-        <button className="btn" onClick={auth.logout}>다시 연결하기</button>
+        <button className="btn" onClick={auth.logout}>{FIXED_REPO ? '다시 로그인하기' : '다시 연결하기'}</button>
       </ScreenShell>
     )
   }

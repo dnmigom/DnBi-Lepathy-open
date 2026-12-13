@@ -4,6 +4,12 @@
 // 배포하기 전에 원하는 이름으로 바꿔주세요. (예: '우리들의 일지', '민지요한 다이어리' 등)
 export const SITE_TITLE = '단비레파시'
 
+// ── 일기 데이터가 저장된 비공개 저장소 ──
+// 여기에 적어두면 로그인 화면에서 토큰만 입력하면 돼요.
+// 비워두면('') 예전처럼 로그인할 때 소유자 아이디와 저장소 이름도 직접 입력해요.
+export const DATA_OWNER = 'dnmigom'
+export const DATA_REPO = 'DnBi-Lepathy'
+
 // ── 맨 위 로고 이미지 ──
 // 1) 로고 파일을 프로젝트의 public 폴더에 넣어요. (예: public/logo.png)
 // 2) 아래 LOGO_IMAGE에 파일 이름을 적어요. (예: 'logo.png')

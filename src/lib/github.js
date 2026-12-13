@@ -40,6 +40,18 @@ function safeContentsPath(path) {
   return segs.map(encodeURIComponent).join('/')
 }
 
+/** GitHub 오류를 알아듣기 쉬운 말로 */
+function friendlyMessage(status, raw) {
+  if (status === 401) {
+    return '토큰이 올바르지 않아요 (Bad credentials). 토큰이 만료됐거나, 삭제·재발급됐거나, 일부만 복사됐을 수 있어요. 새 토큰을 발급해서 다시 로그인해 주세요.'
+  }
+  if (status === 403) {
+    return `이 토큰으로는 할 수 없는 작업이에요. 토큰에 저장소 읽기·쓰기 권한(Contents: Read and write 또는 classic의 repo)이 있는지 확인해 주세요.${raw ? ` (${raw})` : ''}`
+  }
+  if (status === 404) return '저장소나 파일을 찾을 수 없어요. 토큰에 쓰기 권한이 없을 수도 있어요.'
+  return raw || `GitHub API 오류 (${status})`
+}
+
 export function createClient({ owner, repo, token }) {
   if (!NAME_RE.test(owner || '') || !NAME_RE.test(repo || '')) {
     throw new GitHubError('아이디나 레포 이름 형식이 올바르지 않아요.')
@@ -64,8 +76,7 @@ export function createClient({ owner, repo, token }) {
     let data = null
     try { data = await res.json() } catch (_) { /* no body */ }
     if (!res.ok) {
-      const hint = res.status === 404 ? ' (쓰기 권한이 없는 토큰일 수 있어요)' : ''
-      throw new GitHubError((data?.message || `GitHub API 오류 (${res.status})`) + hint, res.status)
+      throw new GitHubError(friendlyMessage(res.status, data?.message), res.status)
     }
     return { status: res.status, data }
   }
@@ -74,8 +85,24 @@ export function createClient({ owner, repo, token }) {
     /** 저장소/토큰이 유효한지, 접근 권한이 있는지 확인 */
     async verify() {
       const { status, data } = await request(base)
-      if (status === 404) throw new GitHubError('레포지토리를 찾을 수 없어요. 이름과 토큰 권한을 확인해주세요.', 404)
+      if (status === 404) {
+        throw new GitHubError(
+          '저장소를 찾을 수 없어요. ① 저장소 초대를 수락했는지 ② 토큰이 이 저장소에 접근할 수 있는지 확인해 주세요. '
+          + '(초대받은 사람은 Fine-grained 토큰으로는 남의 저장소에 접근할 수 없어서, Tokens (classic)에서 repo 권한으로 발급해야 해요)',
+          404,
+        )
+      }
       return data
+    },
+
+    /** 이 토큰의 GitHub 아이디 (멤버 자동 선택용). 알 수 없으면 null */
+    async whoami() {
+      try {
+        const { data } = await request('/user')
+        return data?.login || null
+      } catch (_) {
+        return null
+      }
     },
 
     /** 텍스트(JSON) 파일 읽기. 없으면 null 반환 */
