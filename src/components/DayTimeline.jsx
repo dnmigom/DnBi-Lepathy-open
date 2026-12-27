@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
-import { listPosts } from '../lib/dataModel.js'
+import { cachedPosts, forgetDay, listPosts } from '../lib/dataModel.js'
 import { DIARY_WORD } from '../config.js'
 import { ComposerBox, PostBox, groupIntoBoxes, lastActivity, useQuoteAutoCompose } from './EntryThread.jsx'
 
@@ -15,29 +15,48 @@ export default function DayTimeline({ date, memberId = null, onChanged }) {
   const [composing, setComposing] = useState(false)
   const canWrite = !memberId || memberId === me?.id
 
+  const [reloadTick, setReloadTick] = useState(0)
   useEffect(() => {
     let cancelled = false
-    setPosts(undefined)
+    // 한 번 열어본 날짜는 기억해 둔 걸 바로 보여주고, 뒤에서 최신 내용을 받아 바꿔요
+    const cached = cachedPosts(date, memberId)
+    setPosts(cached)
     setError(null)
     setComposing(false)
     listPosts(auth.client, date, memberId)
       .then((list) => { if (!cancelled) setPosts(list) })
-      .catch((e) => { if (!cancelled) { setPosts([]); setError(e.message || '불러오지 못했어요.') } })
+      .catch((e) => {
+        if (cancelled) return
+        if (cached === undefined) setPosts(null) // 처음부터 실패 → '다시 불러오기'
+        setError(e.message || '불러오지 못했어요.')
+      })
     return () => { cancelled = true }
-  }, [date, memberId, auth.client])
+  }, [date, memberId, auth.client, reloadTick])
 
   useQuoteAutoCompose(canWrite, date, setComposing)
 
   if (posts === undefined) return <div className="card skeleton-card" />
+  if (posts === null) {
+    return (
+      <div className="day-posts timeline">
+        <div className="load-failed card">
+          <p>{error || '불러오지 못했어요.'}</p>
+          <button type="button" className="btn btn-primary" onClick={() => setReloadTick((t) => t + 1)}>다시 불러오기</button>
+        </div>
+      </div>
+    )
+  }
 
   const boxes = groupIntoBoxes(posts).sort((a, b) => (lastActivity(a) < lastActivity(b) ? 1 : -1))
 
   function added(post) {
+    forgetDay(date)
     setPosts((prev) => [...(prev || []), post])
     setComposing(false)
     onChanged?.()
   }
   function removed(postId, authorId) {
+    forgetDay(date)
     setPosts((prev) => (prev || []).filter((p) => !(p.memberId === authorId && p.postId === postId)))
     onChanged?.()
   }

@@ -40,6 +40,8 @@ function safeContentsPath(path) {
   return segs.map(encodeURIComponent).join('/')
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
 /** GitHub 오류를 알아듣기 쉬운 말로 */
 function friendlyMessage(status, raw) {
   if (status === 401) {
@@ -58,18 +60,40 @@ export function createClient({ owner, repo, token }) {
   }
   const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
 
+  // 네트워크가 잠깐 끊기거나(Failed to fetch) GitHub가 잠깐 바쁠 때(502/503/504)는
+  // 읽기 요청에 한해 조금 기다렸다가 두 번까지 다시 시도해요.
+  async function rawFetch(path, options = {}) {
+    const isRead = !options.method || options.method === 'GET' || options.retry
+    const waits = isRead ? [700, 1800] : []
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await fetch(path.startsWith('http') ? path : `${API_BASE}${path}`, {
+          ...options,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          headers: {
+            Authorization: `token ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(options.headers || {}),
+          },
+        })
+        if ([502, 503, 504].includes(res.status) && attempt < waits.length) {
+          await sleep(waits[attempt])
+          continue
+        }
+        return res
+      } catch (e) {
+        if (attempt >= waits.length) {
+          throw new GitHubError('GitHub에 연결하지 못했어요 (Failed to fetch). 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.', 0)
+        }
+        await sleep(waits[attempt])
+      }
+    }
+  }
+
   async function request(path, options = {}) {
-    const res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      headers: {
-        Authorization: `token ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(options.headers || {}),
-      },
-    })
+    const res = await rawFetch(path, options)
     // 읽기(GET)에서만 404를 '없음'으로 취급합니다. 쓰기/삭제의 404는 권한 부족일 수 있으니 오류로 처리.
     const isRead = !options.method || options.method === 'GET'
     if (res.status === 404 && isRead) return { status: 404, data: null }
@@ -139,6 +163,52 @@ export function createClient({ owner, repo, token }) {
         }),
       })
       return data
+    },
+
+    /**
+     * 사진 파일을 원본 그대로 받아서 화면용 주소(blob:)로 만들어요.
+     * base64로 받는 것보다 데이터가 약 25% 작고, 1MB가 넘는 사진도 받을 수 있어요.
+     */
+    async getImageUrl(path) {
+      const res = await rawFetch(`${base}/contents/${safeContentsPath(path)}`, {
+        headers: { Accept: 'application/vnd.github.raw' },
+      })
+      if (res.status === 404) return null
+      if (!res.ok) throw new GitHubError(friendlyMessage(res.status), res.status)
+      const blob = await res.blob()
+      return URL.createObjectURL(blob)
+    },
+
+    /**
+     * 폴더 안의 JSON 파일들을 요청 한 번에 내용까지 전부 받아요 (GitHub GraphQL).
+     * 결과: [{ name, sha, json }] / 폴더가 없으면 []
+     * 안 되는 토큰이거나 실패하면 예외 → 부르는 쪽에서 예전 방식으로 받아요.
+     */
+    async listJsonFiles(path) {
+      const query = `query($owner:String!,$name:String!,$expr:String!){
+        repository(owner:$owner,name:$name){
+          object(expression:$expr){ ... on Tree { entries { name type oid object { ... on Blob { text isTruncated } } } } }
+        }
+      }`
+      const res = await rawFetch('/graphql', {
+        method: 'POST',
+        retry: true, // 읽기 전용이라 다시 시도해도 괜찮아요
+        body: JSON.stringify({ query, variables: { owner, name: repo, expr: `HEAD:${path}` } }),
+      })
+      let body = null
+      try { body = await res.json() } catch (_) { /* */ }
+      if (!res.ok || body?.errors?.length) {
+        throw new GitHubError(body?.errors?.[0]?.message || friendlyMessage(res.status, body?.message), res.status)
+      }
+      const tree = body?.data?.repository?.object
+      if (!tree?.entries) return []
+      return tree.entries
+        .filter((e) => e.type === 'blob' && e.name.endsWith('.json'))
+        .map((e) => {
+          const text = e.object?.text
+          if (text == null || e.object?.isTruncated) return { name: e.name, sha: e.oid, json: undefined } // 너무 크면 따로 받기
+          try { return { name: e.name, sha: e.oid, json: JSON.parse(text) } } catch (_) { return { name: e.name, sha: e.oid, json: undefined } }
+        })
     },
 
     /** base64로 인코딩된 바이너리 파일 읽기 (data URL 조합용) */

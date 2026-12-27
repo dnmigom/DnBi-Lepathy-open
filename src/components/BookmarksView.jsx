@@ -136,7 +136,7 @@ export default function BookmarksView() {
                 <div className="bookmark-images">
                   {it.images.map((path) => (
                     <button key={path} type="button" className="entry-image-btn" onClick={() => setLightboxPath(path)}>
-                      <RemoteImage path={path} className="bookmark-image" lazy />
+                      <RemoteImage path={path} className="bookmark-image"/>
                     </button>
                   ))}
                 </div>

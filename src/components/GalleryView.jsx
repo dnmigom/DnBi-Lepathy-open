@@ -71,7 +71,7 @@ export default function GalleryView({ memberId }) {
             key={`${ph.path}:${i}`} type="button" className="gallery-cell"
             onClick={() => setViewerIndex(i)} aria-label="사진 크게 보기"
           >
-            <RemoteImage path={ph.path} className="gallery-thumb" lazy />
+            <RemoteImage path={ph.path} className="gallery-thumb"/>
             {ph.commentId && <span className="gallery-badge">댓글</span>}
           </button>
         ))}
@@ -109,7 +109,7 @@ function GalleryViewer({ photo, index, count, onMove, onClose, onGo }) {
     <div className="lightbox-overlay" onClick={onClose}>
       <button type="button" className="lightbox-close" onClick={onClose} aria-label="닫기">✕</button>
       <div className="lightbox-content gallery-viewer" onClick={(e) => e.stopPropagation()}>
-        <RemoteImage path={photo.path} className="lightbox-image" />
+        <RemoteImage path={photo.path} className="lightbox-image" eager />
         <div className="gallery-viewer-bar">
           <button type="button" className="btn btn-small" onClick={() => onMove(-1)} disabled={index === 0} aria-label="이전 사진"><Icon name="prev" /></button>
           <span className="gallery-viewer-info">

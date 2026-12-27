@@ -7,7 +7,7 @@ import { makeSnapshot, targetKey } from '../lib/userState.js'
 import { changeQuoteRefs, commentQuotes } from '../lib/quoteRefs.js'
 import {
   deleteEntry, imagePath, makeCommentId, saveEntry, toggleReaction,
-  withEditedComment, withNewComment, withoutComment,
+  withEditedComment, withNewComment, withoutComment, rememberPost,
 } from '../lib/dataModel.js'
 import { resizeImageFile } from '../lib/image.js'
 import { clearFoldState, useFoldState } from '../lib/foldState.js'
@@ -42,6 +42,20 @@ export default function EntryCard({
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [lightboxPath, setLightboxPath] = useState(null)
+
+  // 뒤에서 최신 내용을 새로 받아오면(같은 날짜를 다시 열었을 때) 화면의 글도 바꿔요
+  useEffect(() => {
+    if (initialSha && initialSha !== sha && !editing && !busy) {
+      setEntry(initialEntry)
+      setSha(initialSha)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSha])
+  // 내가 바꾼 내용(댓글·반응·수정)은 기억해 둔 목록에도 반영 → 다시 열 때 예전 내용이 잠깐 보이지 않게
+  useEffect(() => {
+    if (sha && sha !== initialSha) rememberPost(date, memberId, postId, entry, sha)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sha])
 
   const foldKey = `${auth.session?.owner}/${auth.session?.repo}:${date}:${memberId}:${postId}`
   const [bodyOpen, toggleBody, setBodyOpen] = useFoldState(`${foldKey}:body`, DEFAULT_BODY_OPEN)

@@ -164,7 +164,7 @@ export default function EntryEditor({
           <div className="image-preview-grid">
             {existingImages.map((path) => (
               <div className="image-preview-item" key={path}>
-                <RemoteImage path={path} className="image-preview-thumb" />
+                <RemoteImage path={path} className="image-preview-thumb" eager />
                 <button type="button" className="remove-preview" onClick={() => removeExisting(path)}>✕</button>
               </div>
             ))}

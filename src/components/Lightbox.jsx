@@ -7,7 +7,7 @@ export default function Lightbox({ path, onClose }) {
     <div className="lightbox-overlay" onClick={onClose}>
       <button type="button" className="lightbox-close" onClick={onClose} aria-label="닫기">✕</button>
       <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-        <RemoteImage path={path} className="lightbox-image" />
+        <RemoteImage path={path} className="lightbox-image" eager />
       </div>
     </div>
   )

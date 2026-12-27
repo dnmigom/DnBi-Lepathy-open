@@ -216,17 +216,100 @@ function byCreatedAt(a, b) {
  * 그 날짜의 글 목록을 불러옵니다. memberId를 주면 그 사람 글만.
  * 반환: [{ memberId, postId, json, sha }] (먼저 쓴 글이 앞)
  */
-export async function listPosts(client, date, memberId = null) {
+// 같은 날짜를 다시 열면 바로 보여주려고 마지막으로 받은 결과를 기억해 둬요 (새로고침하면 비워져요)
+const dayCache = new Map()
+const dayKey = (date, memberId) => `${date}|${memberId || ''}`
+
+/** 글 하나가 바뀌었을 때(댓글·반응·수정) 기억해 둔 목록에도 반영 */
+export function rememberPost(date, memberId, postId, json, sha) {
+  for (const [key, list] of dayCache) {
+    if (!key.startsWith(`${date}|`)) continue
+    const i = list.findIndex((p) => p.memberId === memberId && p.postId === postId)
+    if (i >= 0 && list[i].sha !== sha) dayCache.set(key, list.map((p, k) => (k === i ? { ...p, json, sha } : p)))
+  }
+}
+
+/** 글이 새로 생기거나 지워졌을 때: 그 날짜의 기억을 지워서 다음엔 새로 받게 */
+export function forgetDay(date) {
+  for (const key of [...dayCache.keys()]) if (key.startsWith(`${date}|`)) dayCache.delete(key)
+}
+
+/** 이 날짜를 마지막으로 불러온 결과 (없으면 undefined) — 화면에 먼저 보여주고 뒤에서 새로 받아요 */
+export function cachedPosts(date, memberId = null) {
+  return dayCache.get(dayKey(date, memberId))
+}
+
+/**
+ * 그 날짜의 글 전부.
+ * 1) GraphQL로 폴더 안 파일 내용을 요청 한 번에 받아요. (글이 10개여도 요청 1번)
+ * 2) 그게 안 되면 예전 방식: 폴더 목록 1번 + 글마다 1번씩 (동시에 4개까지만)
+ */
+const inflight = new Map()
+export function listPosts(client, date, memberId = null) {
+  // 같은 날짜를 동시에 여러 번 부르면(화면 여러 곳) 요청은 한 번만
+  const key = dayKey(date, memberId)
+  if (inflight.has(key)) return inflight.get(key)
+  const p = loadDay(client, date, memberId).finally(() => inflight.delete(key))
+  inflight.set(key, p)
+  return p
+}
+
+async function loadDay(client, date, memberId) {
+  let list
+  try {
+    list = await listPostsFast(client, date, memberId)
+  } catch (_) {
+    list = await listPostsSlow(client, date, memberId)
+  }
+  const sorted = list.filter(Boolean).sort(byCreatedAt)
+  dayCache.set(dayKey(date, memberId), sorted)
+  if (memberId) {
+    // 개인 페이지에서 받은 결과로 전체 캐시를 덮지는 않아요
+  } else {
+    // 전체를 받았으면 사람별 캐시도 같이 채워줘요
+    const byMember = new Map()
+    for (const p of sorted) byMember.set(p.memberId, [...(byMember.get(p.memberId) || []), p])
+    for (const [m, ps] of byMember) dayCache.set(dayKey(date, m), ps)
+  }
+  return sorted
+}
+
+async function listPostsFast(client, date, memberId) {
+  if (!client.listJsonFiles) throw new Error('no graphql')
+  const files = await client.listJsonFiles(entryDirPath(date))
+  return Promise.all(files.map(async (f) => {
+    const t = parseEntryFilename(f.name)
+    if (!t || (memberId && t.memberId !== memberId)) return null
+    if (f.json !== undefined) return { ...t, json: f.json, sha: f.sha }
+    const res = await client.getJson(entryPath(date, t.memberId, t.postId)) // 너무 큰 파일만 따로
+    return res ? { ...t, json: res.json, sha: res.sha } : null
+  }))
+}
+
+async function listPostsSlow(client, date, memberId) {
   const files = await client.listDir(entryDirPath(date))
   const targets = files
     .filter((f) => f.type === 'file')
     .map((f) => parseEntryFilename(f.name))
     .filter((p) => p && (!memberId || p.memberId === memberId))
-  const loaded = await Promise.all(targets.map(async (t) => {
+  return mapLimit(targets, 4, async (t) => {
     const res = await client.getJson(entryPath(date, t.memberId, t.postId))
     return res ? { ...t, json: res.json, sha: res.sha } : null
-  }))
-  return loaded.filter(Boolean).sort(byCreatedAt)
+  })
+}
+
+/** 한꺼번에 너무 많이 요청하지 않도록 limit개씩만 동시에 */
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length)
+  let i = 0
+  const worker = async () => {
+    while (i < items.length) {
+      const k = i++
+      out[k] = await fn(items[k])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return out
 }
 
 export async function saveEntry(client, date, memberId, postId, entryData, sha) {

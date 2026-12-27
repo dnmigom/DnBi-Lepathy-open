@@ -1253,3 +1253,13 @@ body.reaction-dragging, body.reaction-dragging * { cursor: grabbing !important; 
 .topbar { align-items: start; }
 .topbar .logo { align-self: center; }
 .topbar-actions { align-self: start; }
+
+/* ---------- v1.0.8.4: 불러오기 실패 ---------- */
+.load-failed { padding: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.load-failed p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+button.comment-image-error {
+  border: 1px dashed var(--line); background: var(--surface-sunken); border-radius: 10px;
+  padding: 14px; width: 100%; cursor: pointer; text-align: center;
+}
+.comment-image.skeleton { height: 140px; border-radius: 10px; }
+.quote-box-thumb.skeleton { min-height: 34px; }
