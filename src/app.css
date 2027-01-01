@@ -1263,3 +1263,22 @@ button.comment-image-error {
 }
 .comment-image.skeleton { height: 140px; border-radius: 10px; }
 .quote-box-thumb.skeleton { min-height: 34px; }
+
+/* ---------- v1.0.8.5: 댓글 아이콘을 반응 아이콘처럼 진하게 ---------- */
+.comment-action-btn, .comment-action-btn.is-on { opacity: 1; }
+.comment-more .more-menu-btn .app-icon, .comment-more.single .more-menu-btn .app-icon { opacity: 1; }
+.comment-action-count { margin: 0 4px 0 -4px; font-size: 11.5px; }
+
+/* ---------- v1.0.8.5: 반응 추가 창은 6줄까지 보이고 넘치면 스크롤 ---------- */
+.reaction-picker-list { max-height: calc(32px * 6 + 2px * 5 + 2px); }
+
+/* ---------- v1.0.8.5: 설정 → 반응 그룹 · 순서: 한 줄에 6개 ---------- */
+.reaction-layout-group:not(.empty) {
+  display: grid; grid-template-columns: repeat(6, 40px); justify-content: start; gap: 6px;
+}
+
+/* ---------- v1.0.8.5: 어젯밤 글 칸 ---------- */
+.late-night-divider {
+  display: flex; align-items: center; gap: 10px; margin: 18px 4px 2px; color: var(--ink-soft); font-size: 12.5px; font-weight: 700;
+}
+.late-night-divider::before, .late-night-divider::after { content: ''; flex: 1; border-top: 1px dashed var(--line); }

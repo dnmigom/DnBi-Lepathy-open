@@ -6,7 +6,7 @@ import { plainPreview } from '../lib/richText.js'
 import Avatar from './Avatar.jsx'
 
 // 내 글을 인용한 글 목록 (검색 결과처럼, 지금 화면 위에 떠요)
-export default function QuoteListModal({ refs, onPick, onClose }) {
+export default function QuoteListModal({ refs, isComment = false, onPick, onClose }) {
   const auth = useAuth()
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -20,7 +20,7 @@ export default function QuoteListModal({ refs, onPick, onClose }) {
     <div className="modal-overlay search-overlay" onClick={onClose}>
       <div className="modal card search-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="인용한 글">
         <div className="quote-list-head">
-          <b>이 {DIARY_WORD}를 인용한 글 · 댓글</b>
+          <b>{isComment ? '이 댓글을' : `이 ${DIARY_WORD}를`} 인용한 글 · 댓글</b>
           <span className="search-status">{list.length}개</span>
           <button className="btn btn-ghost btn-small" onClick={onClose} aria-label="닫기">✕</button>
         </div>

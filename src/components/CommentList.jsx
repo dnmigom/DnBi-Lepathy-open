@@ -73,7 +73,11 @@ export default function CommentList({
           const isEditing = editingId === c.id
           const busy = busyId === c.id
           const snap = () => makeSnapshot({ type: 'comment', date, memberId: postAuthor, postId, comment: c })
-          const bookmarked = app?.isBookmarked(targetKey({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id }))
+          const cKey = targetKey({ type: 'comment', date, memberId: postAuthor, postId, commentId: c.id })
+          const bookmarked = app?.isBookmarked(cKey)
+          // 이 댓글이 인용된 횟수 / 북마크된 횟수 (글과 똑같이 아이콘 옆 숫자)
+          const quotedCount = app?.quoteRefsFor?.(cKey).length || 0
+          const bookmarkedCount = app?.bookmarkCountFor?.(cKey) || 0
           return (
             <li key={c.id} id={commentDomId(c.id)} data-comment-id={c.id} className={`comment-item ${isMine ? 'mine' : ''}`}>
               <button
@@ -93,6 +97,14 @@ export default function CommentList({
                   {app && date && !isEditing && (
                     <span className="comment-actions">
                       <QuoteButton className="comment-action-btn" snapshot={snap} label="댓글 인용" />
+                      {quotedCount > 0 && (
+                        <button
+                          type="button" className="action-count clickable comment-action-count" onClick={() => app.openQuoteList(cKey)}
+                          title="이 댓글을 인용한 글 보기" aria-label={`인용 ${quotedCount}회, 목록 보기`}
+                        >
+                          {quotedCount}
+                        </button>
+                      )}
                       <button
                         type="button" className={`comment-action-btn ${bookmarked ? 'is-on' : ''}`}
                         onClick={() => app.toggleBookmark(snap())}
@@ -100,6 +112,9 @@ export default function CommentList({
                       >
                         <Icon name={bookmarked ? 'bookmarked' : 'bookmark'} />
                       </button>
+                      {bookmarkedCount > 0 && (
+                        <span className="action-count comment-action-count" title={`${bookmarkedCount}명이 북마크했어요`}>{bookmarkedCount}</span>
+                      )}
                       {/* 맨 오른쪽 '…': 수정 / 링크 복사 / 삭제 (수정·삭제는 내 댓글만) */}
                       <MoreMenu
                         className="comment-more"

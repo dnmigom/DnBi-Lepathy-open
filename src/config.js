@@ -10,6 +10,9 @@ export const SITE_TITLE = '단비레파시'
 export const DATA_OWNER = 'dnmigom'
 export const DATA_REPO = 'DnBi-Lepathy'
 
+// 전날 이 시각(시) 이후에 쓴 텔레파시는 다음 날 화면 아래쪽 '어젯밤' 칸에도 보여줘요. (0이면 끄기)
+export const LATE_NIGHT_FROM_HOUR = 22
+
 // ── 맨 위 로고 이미지 ──
 // 1) 로고 파일을 프로젝트의 public 폴더에 넣어요. (예: public/logo.png)
 // 2) 아래 LOGO_IMAGE에 파일 이름을 적어요. (예: 'logo.png')

@@ -234,7 +234,7 @@ function Shell() {
         {content}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
         {quoteListKey && (
-          <QuoteListModal refs={quoteRefs[quoteListKey] || []} onPick={goTo} onClose={closeQuoteList} />
+          <QuoteListModal refs={quoteRefs[quoteListKey] || []} isComment={quoteListKey.startsWith('c:')} onPick={goTo} onClose={closeQuoteList} />
         )}
         {searchOpen && (
           <SearchModal
